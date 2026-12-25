@@ -1,7 +1,11 @@
 /**
  * Resolve the newest downloadable Windows installer from a public GitHub repo's
  * releases (prereleases included, drafts skipped). Results are cached in memory
- * for 5 minutes per isolate so the storefront does not hammer the GitHub API.
+ * for 5 minutes per isolate so the storefront does not hammer GitHub.
+ *
+ * Primary source is the GitHub REST API. If that is unavailable (for example the
+ * unauthenticated rate limit on shared Cloudflare egress IPs), the public
+ * github.com releases pages are parsed instead.
  */
 
 export type ReleaseProduct = "rainydive" | "rainy-lens";
@@ -41,6 +45,11 @@ interface GhRelease {
   assets: GhAsset[];
 }
 
+interface ReleaseCandidate {
+  tag: string;
+  assets: GhAsset[];
+}
+
 const TTL_MS = 5 * 60 * 1000;
 const cache = new Map<ReleaseProduct, { at: number; value: ResolvedDownload }>();
 
@@ -64,7 +73,7 @@ function assetScore(name: string): number {
   return score;
 }
 
-function pickAsset(release: GhRelease): GhAsset | null {
+function pickAsset(release: ReleaseCandidate): GhAsset | null {
   let best: GhAsset | null = null;
   let bestScore = -1;
   for (const asset of release.assets ?? []) {
@@ -78,6 +87,95 @@ function pickAsset(release: GhRelease): GhAsset | null {
   return bestScore >= 0 ? best : null;
 }
 
+function githubHeaders(accept: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    "User-Agent": "rainy-studio-storefront",
+    Accept: accept,
+  };
+  const token = process.env.GITHUB_TOKEN;
+  if (token && accept.includes("github+json")) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+/** Primary source: GitHub REST API (includes prereleases, marks drafts). */
+async function fromApi(repo: string): Promise<ReleaseCandidate[] | null> {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
+      headers: { ...githubHeaders("application/vnd.github+json"), "X-GitHub-Api-Version": "2022-11-28" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const releases = (await response.json()) as GhRelease[];
+    if (!Array.isArray(releases)) return null;
+    return releases
+      .filter((r) => !r.draft)
+      .sort(
+        (a, b) =>
+          Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at),
+      )
+      .map((r) => ({ tag: r.tag_name, assets: r.assets ?? [] }));
+  } catch {
+    return null;
+  }
+}
+
+function decodeEntities(value: string) {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+/**
+ * Fallback source: the public github.com releases page (newest first) plus each
+ * release's expanded asset list.
+ */
+async function fromHtml(repo: string): Promise<ReleaseCandidate[] | null> {
+  try {
+    const page = await fetch(`https://github.com/${repo}/releases`, {
+      headers: githubHeaders("text/html"),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!page.ok) return null;
+    const html = await page.text();
+    const tagPrefix = `/${repo}/releases/tag/`;
+    const tags: string[] = [];
+    for (const match of html.matchAll(/href="([^"]+)"/g)) {
+      const href = match[1];
+      if (!href.startsWith(tagPrefix)) continue;
+      const tag = decodeURIComponent(href.slice(tagPrefix.length));
+      if (tag && !tags.includes(tag)) tags.push(tag);
+    }
+    if (tags.length === 0) return [];
+
+    const candidates: ReleaseCandidate[] = [];
+    for (const tag of tags.slice(0, 5)) {
+      const assetsPage = await fetch(
+        `https://github.com/${repo}/releases/expanded_assets/${encodeURIComponent(tag)}`,
+        { headers: githubHeaders("text/html"), signal: AbortSignal.timeout(8000) },
+      );
+      const assets: GhAsset[] = [];
+      if (assetsPage.ok) {
+        const fragment = await assetsPage.text();
+        const dlPrefix = `/${repo}/releases/download/${tag}/`;
+        for (const match of fragment.matchAll(/href="([^"]+)"/g)) {
+          const href = decodeEntities(match[1]);
+          if (!href.startsWith(dlPrefix)) continue;
+          const name = decodeURIComponent(href.slice(dlPrefix.length));
+          if (!assets.some((a) => a.name === name)) {
+            assets.push({ name, browser_download_url: `https://github.com${href}` });
+          }
+        }
+      }
+      candidates.push({ tag, assets });
+      if (pickAsset({ tag, assets })) break;
+    }
+    return candidates;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveLatestDownload(product: ReleaseProduct): Promise<ResolvedDownload> {
   const hit = cache.get(product);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
@@ -85,60 +183,35 @@ export async function resolveLatestDownload(product: ReleaseProduct): Promise<Re
   const { repo, fallback } = RELEASE_REPOS[product];
   const fallbackValue: ResolvedDownload = { product, tag: null, asset: null, url: fallback, source: "fallback" };
 
-  try {
-    const headers: Record<string, string> = {
-      "User-Agent": "rainy-studio-storefront",
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-    };
-    const token = process.env.GITHUB_TOKEN;
-    if (token) headers.Authorization = `Bearer ${token}`;
+  const ordered = (await fromApi(repo)) ?? (await fromHtml(repo));
+  if (!ordered) return fallbackValue;
 
-    const response = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
-      headers,
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) return fallbackValue;
-
-    const releases = (await response.json()) as GhRelease[];
-    if (!Array.isArray(releases)) return fallbackValue;
-
-    const ordered = releases
-      .filter((r) => !r.draft)
-      .sort(
-        (a, b) =>
-          Date.parse(b.published_at ?? b.created_at) - Date.parse(a.published_at ?? a.created_at),
-      );
-
-    for (const release of ordered) {
-      const asset = pickAsset(release);
-      if (asset) {
-        const value: ResolvedDownload = {
-          product,
-          tag: release.tag_name,
-          asset: asset.name,
-          url: asset.browser_download_url,
-          source: "asset",
-        };
-        cache.set(product, { at: Date.now(), value });
-        return value;
-      }
+  for (const release of ordered) {
+    const asset = pickAsset(release);
+    if (asset) {
+      const value: ResolvedDownload = {
+        product,
+        tag: release.tag,
+        asset: asset.name,
+        url: asset.browser_download_url,
+        source: "asset",
+      };
+      cache.set(product, { at: Date.now(), value });
+      return value;
     }
-
-    // Releases exist but none carries an installer: send people to the newest release page.
-    const newest = ordered[0];
-    const value: ResolvedDownload = newest
-      ? {
-          product,
-          tag: newest.tag_name,
-          asset: null,
-          url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(newest.tag_name)}`,
-          source: "fallback",
-        }
-      : fallbackValue;
-    cache.set(product, { at: Date.now(), value });
-    return value;
-  } catch {
-    return fallbackValue;
   }
+
+  // Releases exist but none carries an installer: send people to the newest release page.
+  const newest = ordered[0];
+  const value: ResolvedDownload = newest
+    ? {
+        product,
+        tag: newest.tag,
+        asset: null,
+        url: `https://github.com/${repo}/releases/tag/${encodeURIComponent(newest.tag)}`,
+        source: "fallback",
+      }
+    : fallbackValue;
+  cache.set(product, { at: Date.now(), value });
+  return value;
 }
