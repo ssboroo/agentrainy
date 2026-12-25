@@ -132,8 +132,9 @@ function decodeEntities(value: string) {
  */
 async function fromHtml(repo: string): Promise<ReleaseCandidate[] | null> {
   try {
-    const page = await fetch(`https://github.com/${repo}/releases`, {
-      headers: githubHeaders("text/html"),
+    // The releases Atom feed is small (~50 KB) and lists releases newest first, prereleases included.
+    const page = await fetch(`https://github.com/${repo}/releases.atom`, {
+      headers: githubHeaders("application/atom+xml"),
       signal: AbortSignal.timeout(8000),
     });
     if (!page.ok) return null;
@@ -141,9 +142,10 @@ async function fromHtml(repo: string): Promise<ReleaseCandidate[] | null> {
     const tagPrefix = `/${repo}/releases/tag/`;
     const tags: string[] = [];
     for (const match of html.matchAll(/href="([^"]+)"/g)) {
-      const href = match[1];
-      if (!href.startsWith(tagPrefix)) continue;
-      const tag = decodeURIComponent(href.slice(tagPrefix.length));
+      const href = decodeEntities(match[1]);
+      const at = href.indexOf(tagPrefix);
+      if (at < 0) continue;
+      const tag = decodeURIComponent(href.slice(at + tagPrefix.length));
       if (tag && !tags.includes(tag)) tags.push(tag);
     }
     if (tags.length === 0) return [];
@@ -176,15 +178,77 @@ async function fromHtml(repo: string): Promise<ReleaseCandidate[] | null> {
   }
 }
 
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Retry transient failures (shared Cloudflare egress IPs occasionally get throttled by GitHub). */
+async function withRetry<T>(fn: () => Promise<T | null>, attempts = 3): Promise<T | null> {
+  for (let i = 0; i < attempts; i += 1) {
+    const value = await fn();
+    if (value !== null) return value;
+    if (i < attempts - 1) await sleep(250 * (i + 1));
+  }
+  return null;
+}
+
+interface EdgeCache {
+  match(key: string): Promise<Response | undefined>;
+  put(key: string, response: Response): Promise<void>;
+}
+
+function edgeCache(): EdgeCache | null {
+  const store = (globalThis as { caches?: { default?: EdgeCache } }).caches?.default;
+  return store ?? null;
+}
+
+const edgeKey = (product: ReleaseProduct) => `https://rainy-studio-release-cache.invalid/${product}`;
+
+async function readEdge(product: ReleaseProduct): Promise<ResolvedDownload | null> {
+  try {
+    const store = edgeCache();
+    if (!store) return null;
+    const hit = await store.match(edgeKey(product));
+    if (!hit) return null;
+    return (await hit.json()) as ResolvedDownload;
+  } catch {
+    return null;
+  }
+}
+
+async function writeEdge(product: ReleaseProduct, value: ResolvedDownload) {
+  try {
+    const store = edgeCache();
+    if (!store) return;
+    await store.put(
+      edgeKey(product),
+      new Response(JSON.stringify(value), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
+      }),
+    );
+  } catch {
+    // Cache API unavailable (e.g. local dev): memory cache still applies.
+  }
+}
+
 export async function resolveLatestDownload(product: ReleaseProduct): Promise<ResolvedDownload> {
   const hit = cache.get(product);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
+  const edgeHit = await readEdge(product);
+  if (edgeHit && edgeHit.source === "asset") {
+    cache.set(product, { at: Date.now(), value: edgeHit });
+    return edgeHit;
+  }
 
   const { repo, fallback } = RELEASE_REPOS[product];
   const fallbackValue: ResolvedDownload = { product, tag: null, asset: null, url: fallback, source: "fallback" };
 
-  const ordered = (await fromApi(repo)) ?? (await fromHtml(repo));
-  if (!ordered) return fallbackValue;
+  const ordered =
+    (await withRetry(() => fromApi(repo), 2)) ?? (await withRetry(() => fromHtml(repo), 3));
+  if (!ordered) {
+    // GitHub unreachable right now: reuse the last good resolution from the edge cache if any.
+    const previous = await readEdge(product);
+    return previous ?? fallbackValue;
+  }
 
   for (const release of ordered) {
     const asset = pickAsset(release);
@@ -197,6 +261,7 @@ export async function resolveLatestDownload(product: ReleaseProduct): Promise<Re
         source: "asset",
       };
       cache.set(product, { at: Date.now(), value });
+      await writeEdge(product, value);
       return value;
     }
   }
