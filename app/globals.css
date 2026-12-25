@@ -1778,3 +1778,210 @@ textarea {
 .pricing-head .editorial-title {
   font-size: clamp(34px, 4vw, 52px);
 }
+
+/* ===== v6: RAINY STUDIO embossed monolith wall + sapphire crystal drop ===== */
+body {
+  background: #f3f2f0;
+}
+
+.site-canvas {
+  background:
+    radial-gradient(900px 520px at 88% 6%, rgba(23, 100, 255, 0.07), transparent 60%),
+    radial-gradient(1000px 640px at 8% 0%, rgba(255, 255, 255, 0.9), transparent 62%),
+    linear-gradient(180deg, #f7f6f4 0%, #f3f4f6 48%, #eef3f9 100%);
+}
+
+.monolith-stage {
+  --wall-px: 0;
+  --wall-py: 0;
+  --wall-scroll: 0;
+  --wall-fade: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #ecebe9;
+}
+
+.monolith-frame {
+  position: absolute;
+  inset: -3%;
+  transform:
+    translate3d(
+      calc(var(--wall-px) * -16px),
+      calc(var(--wall-py) * -10px + var(--wall-scroll) * -0.05px),
+      0
+    )
+    scale(calc(1.02 + var(--wall-scroll) * 0.00006));
+  will-change: transform;
+}
+
+.monolith-frame picture,
+.monolith-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.monolith-photo {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* Soft alabaster veil behind the centered hero typography for perfect legibility */
+.monolith-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 30% at 50% 24%, rgba(250, 249, 247, 0.78) 0%, rgba(250, 249, 247, 0.5) 45%, rgba(250, 249, 247, 0) 78%);
+}
+
+/* Past the hero the photograph dissolves into the warm alabaster page palette */
+.monolith-scroll-fade {
+  position: absolute;
+  inset: 0;
+  opacity: var(--wall-fade);
+  background:
+    radial-gradient(900px 520px at 90% 80%, rgba(23, 100, 255, 0.06), transparent 62%),
+    linear-gradient(180deg, #f7f6f4 0%, #f4f5f7 50%, #eef3f9 100%);
+}
+
+/* Ultra-subtle sapphire caustic shimmer near the crystal drop (lower right) */
+.monolith-caustic {
+  position: absolute;
+  left: 58%;
+  top: 74%;
+  width: 34%;
+  height: 26%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 70% 30%, rgba(64, 140, 255, 0.22), rgba(64, 140, 255, 0.06) 45%, transparent 72%);
+  mix-blend-mode: multiply;
+  filter: blur(10px);
+  transform-origin: 80% 20%;
+  animation: monolith-caustic 9s ease-in-out infinite alternate;
+}
+
+.monolith-glint {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(150, 200, 255, 0.7) 35%, transparent 70%);
+  box-shadow: 0 0 10px 2px rgba(90, 160, 255, 0.35);
+  opacity: 0;
+  animation: monolith-glint 6.5s ease-in-out infinite;
+}
+
+.monolith-glint-a { left: 80.5%; top: 60%; }
+.monolith-glint-b { left: 77%; top: 72%; width: 5px; height: 5px; animation-delay: -2.2s; }
+.monolith-glint-c { left: 84%; top: 55%; width: 4px; height: 4px; animation-delay: -4.1s; }
+
+@keyframes monolith-caustic {
+  from { opacity: 0.45; transform: rotate(-2deg) scale(1); }
+  to { opacity: 0.9; transform: rotate(2.5deg) scale(1.06); }
+}
+
+@keyframes monolith-glint {
+  0%, 100% { opacity: 0; transform: scale(0.6); }
+  50% { opacity: 0.85; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monolith-caustic,
+  .monolith-glint {
+    animation: none;
+  }
+  .monolith-glint { opacity: 0.5; }
+}
+
+/* v6 hero tuning: quiet the embossed letters directly behind the lead + CTAs, keep them visible at the sides */
+.hero-header {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 46%;
+  width: 118%;
+  height: 92%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(248, 247, 245, 0.62) 0%, rgba(248, 247, 245, 0.38) 42%, rgba(248, 247, 245, 0) 72%);
+  pointer-events: none;
+}
+
+.hero-lead {
+  color: #2c3647;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@media (max-width: 760px) {
+  /* Portrait screens: frame the wall so the embossed RAINY stays readable and the sapphire drop enters from the lower right */
+  .monolith-photo {
+    object-position: 64% 30%;
+  }
+  .monolith-veil {
+    background:
+      radial-gradient(ellipse 80% 26% at 50% 22%, rgba(250, 249, 247, 0.8) 0%, rgba(250, 249, 247, 0.5) 50%, rgba(250, 249, 247, 0) 80%);
+  }
+}
+
+@media (max-width: 760px) {
+  .monolith-frame picture {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .monolith-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+  .monolith-stage {
+    background: linear-gradient(180deg, #ecebe9 0%, #f1f1f0 40%, #f3f4f6 100%);
+  }
+  .monolith-frame::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100vw * 9 / 16 - 90px);
+    height: 120px;
+    background: linear-gradient(180deg, rgba(241, 241, 240, 0), #f1f1f0 85%);
+  }
+  .monolith-caustic { top: 16%; }
+  .monolith-glint-a { top: 13%; }
+  .monolith-glint-b { top: 16%; }
+  .monolith-glint-c { top: 12%; }
+}
+
+@media (max-width: 760px) {
+  /* Drop the wall just below the floating nav so the sapphire drop is not hidden behind it */
+  .monolith-frame picture {
+    top: 92px;
+  }
+  .monolith-frame::after {
+    top: calc(92px + 100vw * 9 / 16 - 80px);
+  }
+  .monolith-veil {
+    background:
+      radial-gradient(ellipse 70% 22% at 42% 30%, rgba(250, 249, 247, 0.62) 0%, rgba(250, 249, 247, 0.32) 50%, rgba(250, 249, 247, 0) 80%);
+  }
+  .hero-header::before {
+    background: radial-gradient(ellipse at center, rgba(248, 247, 245, 0.42) 0%, rgba(248, 247, 245, 0.22) 45%, rgba(248, 247, 245, 0) 72%);
+  }
+}

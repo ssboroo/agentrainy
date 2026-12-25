@@ -10,14 +10,14 @@ import { Business, Pricing } from "@/components/pricing";
 import { RainyDiveDemo } from "@/components/rainy-dive-demo";
 import { RainyLensDemo } from "@/components/rainy-lens-demo";
 import { SmoothScroll } from "@/components/smooth-scroll";
-import { RainCanvas } from "@/components/webgl/rain-canvas";
+import { MonolithBackdrop } from "@/components/monolith-backdrop";
 
 export function SiteShell() {
   return (
     <CheckoutProvider>
       <div className="site-canvas min-h-screen">
         <SmoothScroll />
-        <RainCanvas />
+        <MonolithBackdrop />
         <Nav />
         <main id="content">
           <Hero />

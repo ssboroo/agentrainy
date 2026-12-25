@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Check, Download, ShieldCheck } from "lucide-react";
 
 const DEMOS = [
@@ -31,7 +32,37 @@ const DEMOS = [
   },
 ];
 
+/** Live latest release tags from GitHub (via /api/download?meta=1); falls back to the bundled labels. */
+function useLatestTags() {
+  const [tags, setTags] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let alive = true;
+    Promise.all(
+      ["rainydive", "rainy-lens"].map(async (product) => {
+        try {
+          const res = await fetch("/api/download?product=" + product + "&meta=1");
+          if (!res.ok) return null;
+          const data = (await res.json()) as { tag?: string | null; source?: string };
+          return data.tag && data.source === "asset" ? ([product, data.tag] as const) : null;
+        } catch {
+          return null;
+        }
+      }),
+    ).then((entries) => {
+      if (!alive) return;
+      const next: Record<string, string> = {};
+      for (const entry of entries) if (entry) next[entry[0]] = entry[1];
+      setTags(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return tags;
+}
+
 export function DemoDownload() {
+  const latestTags = useLatestTags();
   return (
     <section id="download" className="download-stage relative z-10">
       <div className="download-head copy-plate">
@@ -49,7 +80,11 @@ export function DemoDownload() {
         {DEMOS.map((item) => (
           <article key={item.id} className="download-card">
             <div className="download-card-top">
-              <span className="download-pill">{item.badge}</span>
+              <span className="download-pill">
+                {latestTags[item.id]
+                  ? "WINDOWS 10 / 11 · " + latestTags[item.id]
+                  : item.badge}
+              </span>
               <span className="download-free-tag">3 хоног үнэгүй</span>
             </div>
             <h3>{item.name}</h3>
