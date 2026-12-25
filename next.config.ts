@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Disabled: Cache Components hang page rendering on Cloudflare Workers (500).
+  // cacheComponents: true,
+  // partialPrefetching: true,
   transpilePackages: ["three", "@react-three/fiber", "@react-three/drei"],
   turbopack: {
     rules: {
@@ -16,3 +18,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Lets `next dev` access Cloudflare bindings locally.
+initOpenNextCloudflareForDev();
