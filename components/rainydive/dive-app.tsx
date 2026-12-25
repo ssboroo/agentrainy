@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { FitBox } from "@/components/fit-box";
 import { lenisStore } from "@/lib/lenis-store";
 import { RainyDiveMainCard, type DiveCardState, type DivePending } from "./main-card";
@@ -37,7 +37,7 @@ function replyFor(command: string) {
   return `Офлайн команд гүйцэтгэлээ: «${command.trim()}»`;
 }
 
-export function RainyDiveApp({ compact = false }: { compact?: boolean }) {
+export function RainyDiveApp() {
   const [windowMode, setWindowMode] = useState<WindowMode>("card");
   const [lastResult, setLastResult] = useState<string | null>(null);
   const [state, setState] = useState<DiveCardState>({
@@ -72,16 +72,10 @@ export function RainyDiveApp({ compact = false }: { compact?: boolean }) {
     if (windowMode !== "settings") return;
     const node = document.querySelector("[data-rainydive-settings]");
     if (node instanceof HTMLElement) {
-      if (lenisStore.current) lenisStore.current.scrollTo(node, { offset: -128 });
+      if (lenisStore.current) lenisStore.current.scrollTo(node, { offset: -120 });
       else node.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [windowMode]);
-
-  const scaleClass = useMemo(() => {
-    if (windowMode === "settings") return "dive-stage-settings origin-top";
-    if (compact) return "origin-top scale-[0.86] sm:scale-100";
-    return "";
-  }, [compact, windowMode]);
 
   const toggleListen = () => {
     setState((prev) => {
@@ -97,110 +91,150 @@ export function RainyDiveApp({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <div className={`dive-stage ${scaleClass}`} data-rainydive-app>
-      {windowMode === "pill" ? (
-        <FitBox width={320} height={60}>
-          <RainyDivePill
-            listening={state.listening}
-            bars={state.bars}
-            onExpandToCard={() => setWindowMode("card")}
-            onToggleListen={(event) => {
-              event.stopPropagation();
-              toggleListen();
-            }}
-          />
-        </FitBox>
-      ) : null}
+    <div
+      className={`dive-stage ${windowMode === "settings" ? "dive-stage-settings" : ""}`}
+      data-rainydive-app
+    >
+      <div className="dive-window-frame">
+        {windowMode === "pill" ? (
+          <div className="dive-pill-holder">
+            <RainyDivePill
+              listening={state.listening}
+              bars={state.bars}
+              onExpandToCard={() => setWindowMode("card")}
+              onToggleListen={(event) => {
+                event.stopPropagation();
+                toggleListen();
+              }}
+            />
+          </div>
+        ) : null}
 
-      {windowMode === "card" ? (
-        <FitBox width={380} height={540}>
-        <RainyDiveMainCard
-          state={state}
-          lastResult={lastResult}
-          onDismissResult={() => setLastResult(null)}
-          onMinimizeToPill={() => setWindowMode("pill")}
-          onOpenSettings={() => setWindowMode("settings")}
-          onToggleMode={() =>
-            setState((prev) => ({
-              ...prev,
-              mode: prev.mode === "offline" ? "cloud_agent" : "offline",
-            }))
-          }
-          onToggleListen={toggleListen}
-          onRunCommand={async (command) => {
-            if (state.emergency_stopped) {
-              setLastResult("Яаралтай зогсоолт идэвхтэй байна. Эхлээд «Сэргээх» товчийг дарна уу.");
-              return;
-            }
-            if (isRisky(command)) {
-              const pending: DivePending = {
-                id: "apr-demo",
-                title_mn: command.toLowerCase().includes("устга")
-                  ? "Файл эсвэл өгөгдөл устгах үйлдэл"
-                  : "Эрсдэлтэй системийн үйлдэл",
-                detail_mn: `Эрсдэлтэй үйлдэл илэрлээ: «${command.trim()}». Зөвшөөрөх үү?`,
-              };
-              setState((prev) => ({
-                ...prev,
-                agent_state: "awaiting_approval",
-                pending_approval: pending,
-              }));
-              return;
-            }
-            setLastResult(replyFor(command));
-            setState((prev) => ({ ...prev, agent_state: "completed", pending_approval: null }));
-          }}
-          onApprove={async () => {
-            const title = state.pending_approval?.title_mn ?? "Зөвшөөрсөн үйлдэл";
-            setState((prev) => ({ ...prev, pending_approval: null, agent_state: "completed" }));
-            setLastResult(`Хэрэглэгчийн зөвшөөрлөөр гүйцэтгэлээ: ${title}`);
-          }}
-          onCancelApproval={async () => {
-            const title = state.pending_approval?.title_mn ?? "Идэвхтэй үйлдэл";
-            setState((prev) => ({ ...prev, pending_approval: null, agent_state: "cancelled" }));
-            setLastResult(`Хэрэглэгч цуцаллаа: ${title}`);
-          }}
-          onEmergencyStop={async () => {
-            setState((prev) => ({
-              ...prev,
-              emergency_stopped: true,
-              listening: false,
-              pending_approval: null,
-              agent_state: "cancelled",
-              bars: Array(24).fill(0),
-            }));
-          }}
-          onResetStop={async () => {
-            setState((prev) => ({
-              ...prev,
-              emergency_stopped: false,
-              agent_state: "ready",
-            }));
-          }}
-        />
-        </FitBox>
-      ) : null}
+        {windowMode === "card" ? (
+          <div className="dive-card-holder">
+            <RainyDiveMainCard
+              state={state}
+              lastResult={lastResult}
+              onDismissResult={() => setLastResult(null)}
+              onMinimizeToPill={() => setWindowMode("pill")}
+              onOpenSettings={() => setWindowMode("settings")}
+              onToggleMode={() =>
+                setState((prev) => ({
+                  ...prev,
+                  mode: prev.mode === "offline" ? "cloud_agent" : "offline",
+                }))
+              }
+              onToggleListen={toggleListen}
+              onRunCommand={async (command) => {
+                if (state.emergency_stopped) {
+                  setLastResult("Яаралтай зогсоолт идэвхтэй байна. Эхлээд «Сэргээх» товчийг дарна уу.");
+                  return;
+                }
+                if (isRisky(command)) {
+                  const pending: DivePending = {
+                    id: "apr-demo",
+                    title_mn: command.toLowerCase().includes("устга")
+                      ? "Файл эсвэл өгөгдөл устгах үйлдэл"
+                      : "Эрсдэлтэй системийн үйлдэл",
+                    detail_mn: `Эрсдэлтэй үйлдэл илэрлээ: «${command.trim()}». Зөвшөөрөх үү?`,
+                  };
+                  setState((prev) => ({
+                    ...prev,
+                    agent_state: "awaiting_approval",
+                    pending_approval: pending,
+                  }));
+                  return;
+                }
+                setLastResult(replyFor(command));
+                setState((prev) => ({ ...prev, agent_state: "completed", pending_approval: null }));
+              }}
+              onApprove={async () => {
+                const title = state.pending_approval?.title_mn ?? "Зөвшөөрсөн үйлдэл";
+                setState((prev) => ({ ...prev, pending_approval: null, agent_state: "completed" }));
+                setLastResult(`Хэрэглэгчийн зөвшөөрлөөр гүйцэтгэлээ: ${title}`);
+              }}
+              onCancelApproval={async () => {
+                const title = state.pending_approval?.title_mn ?? "Идэвхтэй үйлдэл";
+                setState((prev) => ({ ...prev, pending_approval: null, agent_state: "cancelled" }));
+                setLastResult(`Хэрэглэгч цуцаллаа: ${title}`);
+              }}
+              onEmergencyStop={async () => {
+                setState((prev) => ({
+                  ...prev,
+                  emergency_stopped: true,
+                  listening: false,
+                  pending_approval: null,
+                  agent_state: "cancelled",
+                  bars: Array(24).fill(0),
+                }));
+              }}
+              onResetStop={async () => {
+                setState((prev) => ({
+                  ...prev,
+                  emergency_stopped: false,
+                  agent_state: "ready",
+                }));
+              }}
+            />
+          </div>
+        ) : null}
 
-      {windowMode === "settings" ? (
-        <FitBox width={960} height={640} className="dive-stage-settings">
-          <RainyDiveSettingsWindow
-            emergencyStopped={state.emergency_stopped}
-            onCollapse={() => setWindowMode("card")}
-            onEmergencyStop={() =>
-              setState((prev) => ({
-                ...prev,
-                emergency_stopped: true,
-                listening: false,
-                pending_approval: null,
-                agent_state: "cancelled",
-              }))
-            }
-            onResetStop={() =>
-              setState((prev) => ({ ...prev, emergency_stopped: false, agent_state: "ready" }))
-            }
-          />
-        </FitBox>
-      ) : null}
+        {windowMode === "settings" ? (
+          <FitBox width={960} height={640} className="dive-stage-settings">
+            <RainyDiveSettingsWindow
+              emergencyStopped={state.emergency_stopped}
+              onCollapse={() => setWindowMode("card")}
+              onEmergencyStop={() =>
+                setState((prev) => ({
+                  ...prev,
+                  emergency_stopped: true,
+                  listening: false,
+                  pending_approval: null,
+                  agent_state: "cancelled",
+                  bars: Array(24).fill(0),
+                }))
+              }
+              onResetStop={() =>
+                setState((prev) => ({
+                  ...prev,
+                  emergency_stopped: false,
+                  agent_state: "ready",
+                }))
+              }
+            />
+          </FitBox>
+        ) : null}
+      </div>
+
+      <div className="dive-mode-bar" role="tablist" aria-label="RAINYDIVE цонхны горим">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={windowMode === "card"}
+          className={windowMode === "card" ? "is-active" : ""}
+          onClick={() => setWindowMode("card")}
+        >
+          Үндсэн карт
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={windowMode === "pill"}
+          className={windowMode === "pill" ? "is-active" : ""}
+          onClick={() => setWindowMode("pill")}
+        >
+          Рэйни капсул
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={windowMode === "settings"}
+          className={windowMode === "settings" ? "is-active" : ""}
+          onClick={() => setWindowMode("settings")}
+        >
+          Тохиргоо (960×640)
+        </button>
+      </div>
     </div>
   );
 }

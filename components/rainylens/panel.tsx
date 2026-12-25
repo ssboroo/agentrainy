@@ -49,7 +49,7 @@ export function RainyLensPanel({
         aria-pressed={power}
         aria-label={status}
       >
-        <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+        <svg width="66" height="66" viewBox="0 0 72 72" aria-hidden="true">
           <path
             d="M36 10V40 M19 18 A31 31 0 1 0 53 18"
             fill="none"
@@ -73,7 +73,7 @@ export function RainyLensPanel({
       <div className="lens-modes" role="tablist" aria-label="Орчуулгын горим">
         <span
           className="lens-mode-thumb"
-          style={{ transform: `translateX(${mode * 124}px)` }}
+          style={{ transform: `translateX(${mode * 100}%)` }}
         />
         {LENS_MODES.map((label, index) => (
           <button
@@ -104,7 +104,7 @@ export function RainyLensMini({
   const blue = power ? "#0565ff" : "#8196ab";
   return (
     <button type="button" className="lens-mini" onClick={onOpen} data-rainylens-mini>
-      <LensMark color="#ffffff" size={28} />
+      <LensMark color="#ffffff" size={26} />
       <span className="lens-mini-rule" />
       <span className="lens-mini-lang">
         {LENS_LANGS[lang].code} → MN

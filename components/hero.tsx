@@ -1,32 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { FitBox } from "@/components/fit-box";
-import { MagneticButton } from "@/components/magnetic";
-import { RainyDiveApp } from "@/components/rainydive/dive-app";
-import { RainyLensMini, RainyLensPanel } from "@/components/rainylens/panel";
-import { useCheckout } from "@/components/checkout-provider";
+import { Download, Sparkles } from "lucide-react";
 import { scrollToId } from "@/lib/lenis-store";
 
 export function Hero() {
-  const { openCheckout } = useCheckout();
-
   return (
     <section className="hero-stage relative z-10">
       <div className="hero-grid">
         <div className="hero-copy copy-plate">
-          <p className="hero-index">01 — RAINY STUDIO · WINDOWS</p>
+          <p className="hero-index">RAINY STUDIO · WINDOWS 10 / 11</p>
           <h1 className="display hero-title">
-            <span>Цааш хар.</span>
-            <span>Цааш бүтээ.</span>
+            <span>Хэлээд хийлгэ.</span>
+            <span>Хараад ойлго.</span>
           </h1>
           <p className="hero-lead">
-            RAINYDIVE болон RAINY LENS. Windows дээрх офлайн дуут агент ба UI орчуулгын давхарга.
+            RAINYDIVE дуу хоолойгоор Windows удирдана. RAINY LENS дурын программын цэсийг монгол
+            болгоно. Хоёулаа оффлайн ажиллана — 1 хоног үнэгүй туршаарай.
           </p>
+
           <div className="hero-actions">
-            <MagneticButton type="button" className="btn-ink" onClick={() => openCheckout("bundle")}>
-              Худалдаж авах
-            </MagneticButton>
+            <Link
+              href="/#download"
+              className="btn-ink"
+              onClick={(event) => {
+                event.preventDefault();
+                window.history.replaceState(null, "", "/#download");
+                scrollToId("download");
+              }}
+            >
+              <Download className="h-4 w-4" />
+              <span>1 хоног үнэгүй татах</span>
+            </Link>
             <Link
               href="/#rainydive"
               className="btn-ghost"
@@ -36,49 +41,42 @@ export function Hero() {
                 scrollToId("rainydive");
               }}
             >
-              Интерактив демо
+              <Sparkles className="h-4 w-4" />
+              <span>Интерфэйс турших</span>
             </Link>
           </div>
+
           <dl className="hero-meta">
             <div>
-              <dt>RAINYDIVE</dt>
-              <dd>380×420 карт · Рэйни капсул</dd>
+              <dt>RAINYDIVE · v2.1.0</dt>
+              <dd>Монгол дуут агент · 1 хоног үнэгүй демо</dd>
             </div>
             <div>
-              <dt>RAINY LENS</dt>
-              <dd>436×452 самбар · Rainy Mini</dd>
+              <dt>RAINY LENS · v1.0.0</dt>
+              <dd>Программын цэс орчуулагч · 1 хоног үнэгүй демо</dd>
             </div>
           </dl>
         </div>
 
-        <div className="hero-windows">
-          <div className="hero-window hero-window-dive">
-            <div className="hero-scale hero-scale-dive">
-              <FitBox width={380} height={430}>
-                <RainyDiveApp />
-              </FitBox>
-            </div>
-          </div>
-          <div className="hero-window hero-window-lens">
-            <div className="hero-scale hero-scale-lens">
-              <FitBox width={436} height={452} className="lens-fit">
-                <RainyLensPanel
-                  power
-                  mode={0}
-                  lang={0}
-                  ocr
-                  ai
-                  onTogglePower={() => undefined}
-                  onMode={() => undefined}
-                  onCycleLang={() => undefined}
-                />
-              </FitBox>
-              <div className="hero-mini">
-                <FitBox width={392} height={66} className="lens-mini-fit">
-                  <RainyLensMini power lang={0} onOpen={() => undefined} />
-                </FitBox>
+        {/* Open sculptural viewport for the massive spinning 3D Rainy water drop */}
+        <div className="hero-sculpture-stage" aria-label="3D Rainy дусал">
+          <div className="hero-float-chips">
+            <a href="/api/download?product=rainydive" download className="hero-chip">
+              <span className="hero-chip-dot is-blue" />
+              <div>
+                <strong>RAINYDIVE татах</strong>
+                <span>Windows · 1 хоног үнэгүй</span>
               </div>
-            </div>
+              <Download className="h-4 w-4 opacity-75" />
+            </a>
+            <a href="/api/download?product=rainy-lens" download className="hero-chip">
+              <span className="hero-chip-dot is-cyan" />
+              <div>
+                <strong>RAINY LENS татах</strong>
+                <span>Windows · 1 хоног үнэгүй</span>
+              </div>
+              <Download className="h-4 w-4 opacity-75" />
+            </a>
           </div>
         </div>
       </div>

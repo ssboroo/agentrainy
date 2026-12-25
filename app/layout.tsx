@@ -24,23 +24,24 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL("https://agent.rainy.studio"),
   title: {
-    default: "RAINY STUDIO · agent.rainy.studio",
+    default: "RAINY STUDIO · Хэлээд хийлгэ. Хараад ойлго.",
     template: "%s · RAINY STUDIO",
   },
   description:
-    "RAINYDIVE болон RAINY LENS — Windows-д зориулсан офлайн дуут агент ба UI орчуулгын давхарга. RAINY STUDIO.",
+    "RAINYDIVE дуу хоолойгоор Windows удирдана. RAINY LENS дурын программын цэсийг монгол болгоно. Хоёулаа оффлайн ажиллана — 1 хоног үнэгүй туршаарай.",
   applicationName: "RAINY STUDIO",
   keywords: [
     "RAINY STUDIO",
     "RAINYDIVE",
     "RAINY LENS",
     "agent.rainy.studio",
-    "QPay",
+    "Windows",
+    "Монгол",
   ],
   openGraph: {
-    title: "RAINY STUDIO · Цааш хар. Цааш бүтээ.",
+    title: "RAINY STUDIO · Хэлээд хийлгэ. Хараад ойлго.",
     description:
-      "Хоёр хүчирхэг Windows хэрэгсэл. Нэг тод алсын хараа.",
+      "RAINYDIVE дуу хоолойгоор Windows удирдана. RAINY LENS дурын программын цэсийг монгол болгоно. 1 хоног үнэгүй туршаарай.",
     url: "https://agent.rainy.studio",
     siteName: "RAINY STUDIO",
     locale: "mn_MN",

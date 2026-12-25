@@ -2,26 +2,31 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Download } from "lucide-react";
 import { RainyLogo } from "@/components/logo";
 import { MagneticButton } from "@/components/magnetic";
-import { useCheckout } from "@/components/checkout-provider";
 import { scrollToId } from "@/lib/lenis-store";
 
 const LINKS = [
   { href: "/#rainydive", label: "RAINYDIVE" },
   { href: "/#rainy-lens", label: "RAINY LENS" },
+  { href: "/#download", label: "Демо татах" },
   { href: "/#pricing", label: "Үнэ" },
-  { href: "/#business", label: "Байгууллага" },
 ];
 
 export function Nav() {
-  const { openCheckout } = useCheckout();
   const [open, setOpen] = useState(false);
+
+  const goToDownload = () => {
+    setOpen(false);
+    window.history.replaceState(null, "", "/#download");
+    scrollToId("download");
+  };
 
   return (
     <header className="site-nav">
       <a href="#content" className="skip-link">
-        Агуулга руу очих
+        Үндсэн агуулга руу очих
       </a>
       <div className="nav-pill">
         <Link href="/" className="rounded-full px-2 py-1" aria-label="RAINY нүүр">
@@ -48,9 +53,10 @@ export function Nav() {
           <MagneticButton
             type="button"
             className="btn-ink hidden px-4 py-2.5 text-[13px] sm:inline-flex"
-            onClick={() => openCheckout("bundle")}
+            onClick={goToDownload}
           >
-            Худалдаж авах
+            <Download className="h-3.5 w-3.5" />
+            <span>Демо татах</span>
           </MagneticButton>
           <button
             type="button"
@@ -84,15 +90,9 @@ export function Nav() {
               {link.label}
             </Link>
           ))}
-          <MagneticButton
-            type="button"
-            className="btn-ink mt-2"
-            onClick={() => {
-              setOpen(false);
-              openCheckout("bundle");
-            }}
-          >
-            Худалдаж авах
+          <MagneticButton type="button" className="btn-ink mt-2" onClick={goToDownload}>
+            <Download className="h-4 w-4" />
+            <span>Демо татах</span>
           </MagneticButton>
         </div>
       ) : null}

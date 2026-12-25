@@ -60,7 +60,7 @@ export function RainyLensApp() {
           onPointerUp={() => setPeek(false)}
           onPointerLeave={() => setPeek(false)}
         >
-          Ctrl+Alt+O · эх текст
+          Ctrl+Alt+O · Дарж байгаад эх англи текстийг харах
         </button>
       </div>
       <RainyLensOverlay

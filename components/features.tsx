@@ -1,38 +1,38 @@
 const DIVE_FEATURES = [
   {
-    title: "Кирилл ба латин тушаал",
-    body: "Монгол хэлээр дуу болон текстээр удирдана. Сэрээх үг: «Рэйни».",
+    title: "Монголоор хэлээд удирд",
+    body: "Кирилл болон латинаар бичих, эсвэл «Рэйни» гэж дуудаад шууд тушаал өгнө.",
   },
   {
-    title: "Миний хоолой",
-    body: "3 дээжтэй дууны профайл. DPAPI шифрлэлттэй, төхөөрөмж дээрээ үлдэнэ.",
+    title: "Зөвхөн таны хоолойг танина",
+    body: "Гурван богино бичлэгээр хоолойн профайл үүсгэж, DPAPI-аар зөвхөн таны компьютерт шифрлэж хадгална.",
   },
   {
-    title: "Офлайн танилт",
-    body: "whisper.cpp яриа таних. Сүлжээгүй ажиллана.",
+    title: "Интернэтгүй орчинд ч хурдан",
+    body: "Дотоод whisper.cpp хөдөлгүүрээр яриаг газар дээр нь танина — өгөгдөл гадагш гарахгүй.",
   },
   {
-    title: "Таван үе шаттай агент",
-    body: "Ажиглах → Төлөвлөх → Эрсдэл → Гүйцэтгэх → Баталгаажуулах.",
+    title: "Эрсдэлийг танаас заавал асууна",
+    body: "Файл устгах, илгээх зэрэг чухал үйлдэл дээр шар зөвшөөрлийн карт гаргаж таны баталгааг авна.",
   },
 ];
 
 const LENS_FEATURES = [
   {
-    title: "UI давхарга орчуулга",
-    body: "Англи цэс, товч, харилцах цонх дээр монгол шошго тавина. Эх програмыг өөрчлөхгүй.",
+    title: "Эх программыг өөрчлөхгүй",
+    body: "Word, Excel, Photoshop зэрэг дурын Windows программын цэс, товч дээр монгол орчуулга зөөлөн давхарлана.",
   },
   {
-    title: "Auto · Hover · Region",
-    body: "Идэвхтэй цонх, заасан удирдлага, эсвэл чирж сонгосон хүрээ.",
+    title: "Auto · Hover · Region горим",
+    body: "Бүхэл цонхоор нь, хулгана заасан товчоор нь, эсвэл сонгосон хэсгээрээ орчуулж харна.",
   },
   {
-    title: "Ctrl+Alt+O",
-    body: "Дарж байх хугацаанд Auto давхарга нуугдаж эх англи текст харагдана.",
+    title: "Нэг товчоор эх текст рүү шилж",
+    body: "Ctrl+Alt+O дарж байх хооронд орчуулга түр нуугдаж анхны англи цэс тэр чигтээ харагдана.",
   },
   {
-    title: "Нууцлал",
-    body: "Нууц үгийн талбарыг алгасна. Windows 10/11 дээр офлайн ажиллана.",
+    title: "Нууцлал бүрэн хамгаалагдсан",
+    body: "Нууц үгийн талбарыг автоматаар алгасна. Windows 10 болон 11 дээр оффлайн ажиллана.",
   },
 ];
 
@@ -41,8 +41,8 @@ export function Features() {
     <section className="editorial-band relative z-10">
       <div className="editorial-split">
         <article className="copy-plate">
-          <p className="hero-index">02 — RAINYDIVE</p>
-          <h2 className="display editorial-title">Офлайн дуут агент</h2>
+          <p className="hero-index">01 — RAINYDIVE</p>
+          <h2 className="display editorial-title">Дуу хоолойгоор удирдах агент</h2>
           <div className="editorial-list">
             {DIVE_FEATURES.map((item, index) => (
               <div key={item.title} className="editorial-row">
@@ -56,8 +56,8 @@ export function Features() {
           </div>
         </article>
         <article className="copy-plate">
-          <p className="hero-index">03 — RAINY LENS</p>
-          <h2 className="display editorial-title">UI орчуулагч</h2>
+          <p className="hero-index">02 — RAINY LENS</p>
+          <h2 className="display editorial-title">Программын цэс орчуулагч</h2>
           <div className="editorial-list">
             {LENS_FEATURES.map((item, index) => (
               <div key={item.title} className="editorial-row">

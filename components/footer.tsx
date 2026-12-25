@@ -13,7 +13,8 @@ export function Footer() {
         <div className="footer-links">
           <Link href="/#rainydive">RAINYDIVE</Link>
           <Link href="/#rainy-lens">RAINY LENS</Link>
-          <Link href="/#pricing">Үнэ</Link>
+          <Link href="/#download">Демо татах</Link>
+          <Link href="/#pricing">Үнэ · Удахгүй</Link>
           <Link href="/license-notices">Лицензийн мэдэгдэл</Link>
         </div>
       </div>

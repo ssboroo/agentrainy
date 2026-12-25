@@ -117,7 +117,7 @@ export function RainyDiveMainCard({
             type="button"
             onClick={onToggleMode}
             title="Офлайн / Cloud горим солих"
-            className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-[#111827]/[0.08] bg-white/75 px-2 py-0.5 text-[11px] font-medium text-[#111827] hover:bg-white"
+            className="ml-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border border-[#111827]/[0.08] bg-white/75 px-2 py-0.5 text-[10.5px] font-medium text-[#111827] hover:bg-white"
           >
             <span className={`h-1.5 w-1.5 rounded-full ${isOffline ? "bg-emerald-500" : "bg-[#1764FF]"}`} />
             <span>{isOffline ? "Офлайн" : "Cloud"}</span>
@@ -129,7 +129,7 @@ export function RainyDiveMainCard({
             type="button"
             onClick={() => setChatMode((value) => !value)}
             title="Монгол AI дуут ярилцах горим"
-            className={`flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-semibold ${
+            className={`flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-[10.5px] font-semibold ${
               chatMode
                 ? "border-[#1764FF] bg-[#1764FF] text-white"
                 : "border-[#111827]/[0.08] bg-white/75 text-[#111827] hover:bg-white"
@@ -142,7 +142,7 @@ export function RainyDiveMainCard({
             type="button"
             onClick={onMinimizeToPill}
             title="Жижигрүүлэх (Рэйни капсул)"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#8E8E93] hover:bg-[#111827]/[0.06] hover:text-[#111827]"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#8E8E93] hover:bg-[#111827]/[0.06] hover:text-[#111827]"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -150,7 +150,7 @@ export function RainyDiveMainCard({
             type="button"
             onClick={onMinimizeToPill}
             title="Нуух"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[#8E8E93] hover:bg-[#111827]/[0.06] hover:text-[#111827]"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#8E8E93] hover:bg-[#111827]/[0.06] hover:text-[#111827]"
           >
             <X className="h-4 w-4" />
           </button>
