@@ -27,7 +27,9 @@ export function RainyDiveDemo() {
         </div>
       </div>
       <div className="product-stage-window">
-        <RainyDiveApp />
+        <div className="dive-showcase">
+          <RainyDiveApp />
+        </div>
       </div>
     </section>
   );

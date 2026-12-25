@@ -1608,3 +1608,173 @@ textarea {
     animation: none !important;
   }
 }
+
+
+/* ===== v5 proportion & rhythm pass: unified 1120px container, tighter vertical rhythm ===== */
+.nav-pill {
+  max-width: 1120px;
+}
+
+.hero-stage,
+.editorial-band,
+.product-stage,
+.download-stage,
+.pricing-stage,
+.business-stage,
+.site-footer {
+  max-width: 1120px;
+}
+
+.hero-stage {
+  padding: 22px 20px 36px;
+}
+
+.editorial-band,
+.product-stage,
+.download-stage,
+.pricing-stage,
+.business-stage {
+  padding: 36px 20px;
+}
+
+.site-footer {
+  padding: 32px 20px 36px;
+}
+
+/* Hero: breathing room under the CTAs, balanced pair of app faces */
+.hero-faces-stage {
+  margin-top: 40px;
+}
+
+@media (min-width: 980px) {
+  .hero-faces-stage {
+    margin-top: 48px;
+    gap: 64px;
+    align-items: start;
+  }
+
+  /* Equal rendered heights: 428px * 0.95 ≈ 452px * 0.90 ≈ 407px */
+  .hero-face-left {
+    transform: perspective(1400px) rotateY(4.5deg) rotateZ(-1.5deg) scale(0.95);
+  }
+
+  .hero-face-right {
+    transform: perspective(1400px) rotateY(-4.5deg) rotateZ(1.5deg) scale(0.9);
+  }
+
+  .hero-face-left:hover {
+    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.97) translateY(-4px);
+  }
+
+  .hero-face-right:hover {
+    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.92) translateY(-4px);
+  }
+}
+
+/* Features 01 & 02: headings balanced with the numbered items, tighter bottom */
+.editorial-split .copy-plate {
+  padding: 28px 30px 18px;
+}
+
+.editorial-split .editorial-title {
+  font-size: clamp(30px, 3.2vw, 42px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.editorial-split .editorial-list {
+  margin-top: 20px;
+}
+
+.editorial-split .editorial-row {
+  padding: 14px 0;
+}
+
+.editorial-split .editorial-row:last-child {
+  border-bottom: 0;
+}
+
+/* Section 03: full-width two-column layout with a frosted glass showcase stage */
+.dive-showcase {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px 26px;
+  border-radius: 12px 30px 12px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(165deg, rgba(226, 240, 252, 0.62), rgba(206, 228, 246, 0.46));
+  box-shadow:
+    0 20px 52px rgba(9, 13, 22, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+
+#rainydive .product-stage-window {
+  padding: 0;
+}
+
+#rainydive .product-stage-copy.copy-plate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@media (min-width: 980px) {
+  #rainydive.product-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  #rainydive.product-stage:has([data-rainydive-settings]) {
+    grid-template-columns: 1fr;
+  }
+
+  #rainydive .dive-showcase {
+    min-height: 100%;
+    padding: 36px 28px 30px;
+  }
+}
+
+/* Section 04: header bar padding + lens panel and Word window aligned top & bottom */
+#rainy-lens .product-stage-copy.copy-plate {
+  padding: 26px 30px;
+}
+
+.lens-stage {
+  max-width: none;
+}
+
+@media (min-width: 980px) {
+  .lens-stage {
+    grid-template-columns: 436px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .lens-overlay {
+    height: 452px;
+    display: flex;
+  }
+
+  .lens-overlay .lens-word-chrome {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .lens-overlay .lens-word-body {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+/* Download & pricing headings sized in proportion with the rest */
+.download-head .editorial-title,
+.pricing-head .editorial-title {
+  font-size: clamp(34px, 4vw, 52px);
+}

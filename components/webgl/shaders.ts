@@ -45,153 +45,117 @@ void main() {
 }
 `;
 
-export const dropletVertex = /* glsl */ `
-uniform float uTime;
-uniform float uSplash;
-varying vec3 vWorldNormal;
-varying vec3 vWorldPos;
-varying vec3 vView;
-varying vec3 vLocalPos;
-
-float liquidDisp(vec3 p) {
-  float amp = 0.012 + uSplash * 0.036;
-  float w1 = sin(p.y * 3.4 - uTime * 2.0 + p.x * 1.4);
-  float w2 = cos(p.z * 3.0 + uTime * 1.6 - p.y * 2.0);
-  float w3 = sin((p.x + p.z) * 4.2 + uTime * 2.5) * 0.4;
-  float tipDamp = smoothstep(2.05, 0.85, p.y);
-  return (w1 * 0.5 + w2 * 0.35 + w3 * 0.15) * amp * tipDamp;
-}
-
+// Fine falling rain streaks: instanced, ultra-slender, tapered glass lines.
+export const rainStreakVertex = /* glsl */ `
+attribute float aOpacity;
+attribute float aTint;
+varying vec2 vUv;
+varying float vOpacity;
+varying float vTint;
 void main() {
-  float d = liquidDisp(position);
-  vec3 displaced = position + normal * d;
+  vUv = uv;
+  vOpacity = aOpacity;
+  vTint = aTint;
+  vec4 local = vec4(position, 1.0);
+  #ifdef USE_INSTANCING
+    local = instanceMatrix * local;
+  #endif
+  vec4 world = modelMatrix * local;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
 
-  float eps = 0.04;
-  float dx = liquidDisp(position + vec3(eps, 0.0, 0.0)) - d;
-  float dy = liquidDisp(position + vec3(0.0, eps, 0.0)) - d;
-  float dz = liquidDisp(position + vec3(0.0, 0.0, eps)) - d;
-  vec3 perturbedNormal = normalize(normal - vec3(dx, dy, dz) * 2.6);
+export const rainStreakFragment = /* glsl */ `
+varying vec2 vUv;
+varying float vOpacity;
+varying float vTint;
+void main() {
+  // Across the width: soft anti-aliased edges, bright specular core.
+  float across = abs(vUv.x - 0.5) * 2.0;
+  // Taper: hair-thin at the top (trailing), slightly fuller toward the falling head.
+  float taper = mix(1.0, 0.28, smoothstep(0.0, 1.0, vUv.y));
+  float body = 1.0 - smoothstep(taper * 0.15, taper, across);
 
-  vec4 world = modelMatrix * vec4(displaced, 1.0);
-  vWorldPos = world.xyz;
-  vLocalPos = position;
-  vWorldNormal = normalize(mat3(modelMatrix) * perturbedNormal);
+  // Along the length: fade in at the tail, soft head at the bottom.
+  float tail = smoothstep(1.0, 0.55, vUv.y);
+  float head = smoothstep(0.0, 0.06, vUv.y);
+  float along = tail * head;
+  // A gentle brightening toward the head where light gathers.
+  float headGlow = smoothstep(0.45, 0.02, vUv.y);
+
+  float core = pow(1.0 - across, 2.2);
+
+  // On the pale alabaster canvas a white core disappears, so the glass body
+  // carries a soft slate-blue refraction tone with a lighter lit edge.
+  vec3 slate = vec3(0.30, 0.47, 0.66);
+  vec3 skyBlue = vec3(0.24, 0.50, 0.74);
+  vec3 lit = vec3(0.62, 0.78, 0.92);
+  vec3 col = mix(slate, skyBlue, vTint * 0.6);
+  col = mix(col, lit, core * 0.35 + headGlow * 0.15);
+
+  float alpha = vOpacity * body * along * (0.78 + headGlow * 0.22);
+  if (alpha < 0.003) discard;
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+// Tiny glass water beads: instanced spheres with crisp Fresnel rim + specular glint.
+export const beadVertex = /* glsl */ `
+attribute float aOpacity;
+attribute float aSoft;
+varying vec3 vNormal;
+varying vec3 vView;
+varying float vOpacity;
+varying float vSoft;
+void main() {
+  vOpacity = aOpacity;
+  vSoft = aSoft;
+  vec4 local = vec4(position, 1.0);
+  vec3 n = normal;
+  #ifdef USE_INSTANCING
+    local = instanceMatrix * local;
+    n = mat3(instanceMatrix) * n;
+  #endif
+  vec4 world = modelMatrix * local;
+  vNormal = normalize(mat3(modelMatrix) * n);
   vView = normalize(cameraPosition - world.xyz);
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 
-export const dropletFragment = /* glsl */ `
-uniform samplerCube uEnv;
-uniform float uTime;
-uniform float uSplash;
-varying vec3 vWorldNormal;
-varying vec3 vWorldPos;
+export const beadFragment = /* glsl */ `
+varying vec3 vNormal;
 varying vec3 vView;
-varying vec3 vLocalPos;
-
-vec3 sampleEnv(vec3 dir) {
-  return textureCube(uEnv, normalize(dir)).rgb;
-}
-
+varying float vOpacity;
+varying float vSoft;
 void main() {
-  vec3 N = normalize(vWorldNormal);
+  vec3 N = normalize(vNormal);
   vec3 V = normalize(vView);
   float ndotv = clamp(dot(N, V), 0.0, 1.0);
+  float fresnel = pow(1.0 - ndotv, 2.6);
+  float rim = pow(1.0 - ndotv, 5.0);
 
-  // Crisp architectural glass Fresnel (razor-thin silhouette edge, clear interior)
-  float fresnel = pow(1.0 - ndotv, 3.8);
-  float rimSoft = pow(1.0 - ndotv, 2.2);
-
-  vec3 R = reflect(-V, N);
-  float ior = 1.333;
-  float disp = 0.036 + uSplash * 0.014;
-  vec3 Tr = refract(-V, N, 1.0 / (ior - disp));
-  vec3 Tg = refract(-V, N, 1.0 / ior);
-  vec3 Tb = refract(-V, N, 1.0 / (ior + disp));
-  if (dot(Tg, Tg) < 0.001) Tg = R;
-  if (dot(Tr, Tr) < 0.001) Tr = Tg;
-  if (dot(Tb, Tb) < 0.001) Tb = Tg;
-
-  // Optical chromatic dispersion in refracted studio environment
-  vec3 refr = vec3(sampleEnv(Tr).r, sampleEnv(Tg).g, sampleEnv(Tb).b);
-  vec3 refl = sampleEnv(R);
-
-  // Ultra-clear icy alabaster / pale-sky interior tint (never opaque cartoon blue)
-  float hNorm = clamp((vLocalPos.y + 1.65) / 3.7, 0.0, 1.0);
-  vec3 paleSky = vec3(0.86, 0.94, 0.99);
-  vec3 pureIce = vec3(0.96, 0.99, 1.0);
-  vec3 clearTint = mix(paleSky, pureIce, smoothstep(0.15, 0.9, hNorm));
-
-  // Subtle internal caustic shimmer
-  float caustic = sin(vLocalPos.y * 4.8 - uTime * 1.6 + vLocalPos.x * 3.0)
-                * cos(vLocalPos.z * 4.2 + uTime * 1.3 - vLocalPos.y * 2.4);
-  caustic = smoothstep(0.3, 0.98, 0.5 + 0.5 * caustic);
-
-  vec3 interior = refr * clearTint + vec3(0.9, 0.97, 1.0) * caustic * (0.06 + uSplash * 0.05);
-
-  // Delicate prismatic iridescent glass dispersion strictly along the grazing rim
-  float prismPhase = vWorldNormal.x * 4.2 + vWorldNormal.y * 3.6 + uTime * 0.35;
-  vec3 prism = vec3(
-    0.88 + 0.12 * sin(prismPhase),
-    0.94 + 0.06 * sin(prismPhase + 2.1),
-    0.98 + 0.02 * sin(prismPhase + 4.2)
-  );
-  vec3 edgeColor = mix(vec3(0.74, 0.9, 0.99), prism, 0.65);
-
-  vec3 color = mix(interior, refl * vec3(0.98, 0.995, 1.0), clamp(fresnel * 0.9 + 0.08, 0.0, 1.0));
-  color = mix(color, edgeColor, fresnel * 0.55);
-
-  // Sharp, small optical studio specular pinpoints (Leica / Apple glass glints)
   vec3 L1 = normalize(vec3(0.45, 0.84, 0.55));
   vec3 L2 = normalize(vec3(-0.62, 0.42, 0.66));
-  float spec1 = pow(max(dot(reflect(-L1, N), V), 0.0), 190.0);
-  float spec2 = pow(max(dot(reflect(-L2, N), V), 0.0), 110.0);
-  color += vec3(1.0) * (spec1 * 1.45 + spec2 * 0.65);
+  float spec1 = pow(max(dot(reflect(-L1, N), V), 0.0), 90.0);
+  float spec2 = pow(max(dot(reflect(-L2, N), V), 0.0), 40.0);
 
-  // Crisp silhouette line with mostly transparent center (0.08 -> 0.72 at rim)
-  float alpha = clamp(0.08 + rimSoft * 0.12 + fresnel * 0.58 + (spec1 + spec2) * 0.82, 0.07, 0.86);
-  gl_FragColor = vec4(color, alpha);
-}
-`;
+  // Inverted highlight near the lower edge, like light focused through a water bead.
+  float focus = pow(clamp(dot(N, normalize(vec3(-0.3, -0.8, 0.5))), 0.0, 1.0), 6.0);
 
-export const dropletRimVertex = /* glsl */ `
-uniform float uTime;
-uniform float uSplash;
-varying vec3 vNormal;
-varying vec3 vView;
-void main() {
-  float wave = sin(position.y * 3.4 - uTime * 2.0) * (0.01 + uSplash * 0.024) * smoothstep(2.05, 0.85, position.y);
-  vec4 world = modelMatrix * vec4(position + normal * wave, 1.0);
-  vNormal = normalize(mat3(modelMatrix) * normal);
-  vView = normalize(cameraPosition - world.xyz);
-  gl_Position = projectionMatrix * viewMatrix * world;
-}
-`;
+  // Slate-blue glass rim so the tiny beads read on the pale background,
+  // with a crisp white specular glint and focused highlight.
+  vec3 slate = vec3(0.30, 0.47, 0.66);
+  vec3 ice = vec3(0.62, 0.77, 0.90);
+  vec3 col = mix(ice, slate, fresnel);
+  float glint = clamp(spec1 * 1.2 + rim * 0.6, 0.0, 1.0);
+  col = mix(col, vec3(1.0), glint);
 
-export const dropletRimFragment = /* glsl */ `
-varying vec3 vNormal;
-varying vec3 vView;
-uniform float uTime;
-uniform float uSplash;
-void main() {
-  float fresnel = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 4.4);
-  vec3 whiteGlass = vec3(0.98, 0.995, 1.0);
-  vec3 iceCyan = vec3(0.72, 0.91, 0.99);
-  vec3 subtleBlue = vec3(0.56, 0.78, 0.98);
-  float chroma = 0.5 + 0.5 * sin(uTime * 0.5 + fresnel * 9.0);
-  vec3 color = mix(whiteGlass, mix(iceCyan, subtleBlue, chroma), fresnel * 0.75);
-  gl_FragColor = vec4(color, fresnel * (0.34 + uSplash * 0.12));
-}
-`;
-
-export const ringFragment = /* glsl */ `
-uniform float uOpacity;
-varying vec3 vNormal;
-varying vec3 vView;
-void main() {
-  float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 2.2);
-  vec3 col = mix(vec3(0.78, 0.92, 0.99), vec3(1.0, 1.0, 1.0), rim);
-  gl_FragColor = vec4(col, uOpacity * (0.28 + rim * 0.42));
+  float glass = 0.08 + fresnel * 0.70 + rim * 0.25 + spec1 * 0.9 + spec2 * 0.2 + focus * 0.18;
+  // Distant beads read as soft bokeh: gentler rim, softer overall.
+  float softMask = mix(glass, 0.22 + fresnel * 0.3, vSoft);
+  float alpha = vOpacity * softMask;
+  if (alpha < 0.003) discard;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
 }
 `;
