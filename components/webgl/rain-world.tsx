@@ -17,11 +17,11 @@ import {
 } from "./shaders";
 
 const CAMERA_KEYS = [
-  { t: 0, pos: new THREE.Vector3(-0.15, 0.18, 7.15), look: new THREE.Vector3(0.65, 0.08, 0) },
-  { t: 0.28, pos: new THREE.Vector3(0.85, 0.24, 7.25), look: new THREE.Vector3(0.05, 0.04, 0) },
-  { t: 0.56, pos: new THREE.Vector3(-0.95, 0.3, 7.3), look: new THREE.Vector3(-0.1, 0.06, 0) },
-  { t: 0.82, pos: new THREE.Vector3(0.0, 0.55, 7.1), look: new THREE.Vector3(0, 0.08, 0) },
-  { t: 1, pos: new THREE.Vector3(0.1, 0.65, 7.4), look: new THREE.Vector3(0, 0.1, 0) },
+  { t: 0, pos: new THREE.Vector3(0.0, 0.12, 7.25), look: new THREE.Vector3(0.0, 0.05, 0) },
+  { t: 0.28, pos: new THREE.Vector3(0.55, 0.18, 7.3), look: new THREE.Vector3(0.0, 0.04, 0) },
+  { t: 0.56, pos: new THREE.Vector3(-0.55, 0.24, 7.35), look: new THREE.Vector3(0.0, 0.05, 0) },
+  { t: 0.82, pos: new THREE.Vector3(0.0, 0.4, 7.2), look: new THREE.Vector3(0.0, 0.06, 0) },
+  { t: 1, pos: new THREE.Vector3(0.08, 0.48, 7.4), look: new THREE.Vector3(0.0, 0.08, 0) },
 ];
 
 const envState: { cube: THREE.CubeTexture | null } = { cube: null };
@@ -42,13 +42,14 @@ function lerpCamera(progress: number) {
 
 function makeStudioCubeTexture(): THREE.CubeTexture {
   const size = 128;
+  // Architectural white/alabaster studio softboxes with ultra-subtle glacier ice tint
   const faces = [
-    ["#f6fbff", "#d4e8f8", "#1764ff"],
-    ["#edf6fe", "#c5e0f6", "#38bdf8"],
-    ["#ffffff", "#e2f1fc", "#bae6fd"],
-    ["#cde2f2", "#e8f3fb", "#93c5fd"],
-    ["#f8fcff", "#d2e8f8", "#0565ff"],
-    ["#e6f2fc", "#bfdcf5", "#38bdf8"],
+    ["#ffffff", "#eef6fd", "#dbeeff"],
+    ["#fbfdff", "#e8f3fc", "#d4ebfc"],
+    ["#ffffff", "#f2f8fe", "#e2f1fc"],
+    ["#e6f1fa", "#f4f9fe", "#dceefa"],
+    ["#ffffff", "#edf6fd", "#cfe7fb"],
+    ["#f6fbff", "#e5f1fb", "#d6ecfc"],
   ];
 
   const canvases = faces.map(([top, mid, accent]) => {
@@ -60,27 +61,28 @@ function makeStudioCubeTexture(): THREE.CubeTexture {
       const grad = ctx.createLinearGradient(0, 0, 0, size);
       grad.addColorStop(0, top);
       grad.addColorStop(0.56, mid);
-      grad.addColorStop(1, "#e2eef8");
+      grad.addColorStop(1, "#edf5fc");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-      // Crisp studio softbox reflections
-      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      // Crisp studio softbox reflection strip
+      ctx.fillStyle = "rgba(255,255,255,0.96)";
       ctx.beginPath();
-      ctx.ellipse(size * 0.3, size * 0.24, size * 0.24, size * 0.12, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(size * 0.28, size * 0.22, size * 0.22, size * 0.08, -0.32, 0, Math.PI * 2);
       ctx.fill();
 
+      // Subtle pale architectural sky bounce
       const glow = ctx.createRadialGradient(
-        size * 0.72,
-        size * 0.65,
+        size * 0.74,
+        size * 0.68,
         2,
-        size * 0.72,
-        size * 0.65,
-        size * 0.44,
+        size * 0.74,
+        size * 0.68,
+        size * 0.42,
       );
       glow.addColorStop(0, accent);
-      glow.addColorStop(1, "rgba(23,100,255,0)");
-      ctx.globalAlpha = 0.55;
+      glow.addColorStop(1, "rgba(219,238,255,0)");
+      ctx.globalAlpha = 0.4;
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, size, size);
       ctx.globalAlpha = 1;
@@ -93,17 +95,11 @@ function makeStudioCubeTexture(): THREE.CubeTexture {
   return tex;
 }
 
-/**
- * Builds a classic, iconic sculptural Rainy water drop profile:
- * lush rounded belly at the bottom smoothly tapering with an inflection
- * curve up to a luminous teardrop apex at the top.
- */
 function createTeardropGeometry(scale = 1, radialSegments = 96, heightSegments = 80): THREE.LatheGeometry {
   const pts: THREE.Vector2[] = [];
   for (let i = 0; i <= heightSegments; i += 1) {
-    const t = i / heightSegments; // 0 = bottom pole, 1 = sharp tip
+    const t = i / heightSegments;
     const y = THREE.MathUtils.lerp(-1.65, 2.05, t) * scale;
-    // Classic teardrop curve: sin(pi*t) weighted toward the bottom belly with smooth concave neck
     const belly = Math.sin(Math.PI * Math.pow(t, 0.76));
     const taper = Math.pow(1 - t, 0.52);
     const r = Math.max(0.0008, belly * taper * 1.98 * scale);
@@ -130,18 +126,18 @@ function StudioEnv() {
 function CameraRig() {
   const targetPos = useRef(new THREE.Vector3());
   const targetLook = useRef(new THREE.Vector3());
-  const currentLook = useRef(new THREE.Vector3(0.65, 0.05, 0));
+  const currentLook = useRef(new THREE.Vector3(0, 0.05, 0));
 
   useFrame(({ camera }) => {
     const { pos, look } = lerpCamera(sceneState.scroll);
     targetPos.current.set(
-      pos.x + sceneState.pointerX * 0.24,
-      pos.y - sceneState.pointerY * 0.16,
+      pos.x + sceneState.pointerX * 0.18,
+      pos.y - sceneState.pointerY * 0.12,
       pos.z,
     );
     targetLook.current.set(
-      look.x + sceneState.pointerX * 0.12,
-      look.y - sceneState.pointerY * 0.08,
+      look.x + sceneState.pointerX * 0.08,
+      look.y - sceneState.pointerY * 0.06,
       look.z,
     );
 
@@ -183,8 +179,8 @@ function CausticFloor() {
   });
 
   return (
-    <mesh position={[0.4, -2.55, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[14, 14]} />
+    <mesh position={[0, -2.6, -0.4]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[15, 15]} />
       <shaderMaterial
         ref={mat}
         vertexShader={causticVertex}
@@ -220,7 +216,7 @@ function seeded(i: number, salt: number) {
   return x - Math.floor(x);
 }
 
-const SPLASH_COUNT = 160;
+const SPLASH_COUNT = 120;
 
 function GiantRainyDroplet() {
   const group = useRef<THREE.Group>(null);
@@ -238,21 +234,21 @@ function GiantRainyDroplet() {
 
   const fallbackEnv = useMemo(() => new THREE.CubeTexture(), []);
   const mainGeo = useMemo(() => createTeardropGeometry(1.0, 96, 80), []);
-  const rimGeo = useMemo(() => createTeardropGeometry(1.022, 64, 48), []);
-  const miniDropGeo = useMemo(() => createTeardropGeometry(0.048, 16, 12), []);
+  const rimGeo = useMemo(() => createTeardropGeometry(1.014, 64, 48), []);
+  const miniDropGeo = useMemo(() => createTeardropGeometry(0.028, 14, 10), []);
 
   const particlesRef = useRef<SplashParticle[] | null>(null);
   if (particlesRef.current === null) {
     const list: SplashParticle[] = [];
     for (let i = 0; i < SPLASH_COUNT; i += 1) {
-      const isAmbient = i < 42;
+      const isAmbient = i < 36;
       list.push({
         angle: seeded(i, 1) * Math.PI * 2,
         elev: (seeded(i, 2) - 0.52) * 2.1,
-        baseRadius: isAmbient ? 1.85 + seeded(i, 3) * 1.45 : 1.18 + seeded(i, 3) * 0.45,
-        orbitSpeed: (0.28 + seeded(i, 4) * 0.65) * (seeded(i, 5) > 0.5 ? 1 : -1),
-        burstSpeed: 1.8 + seeded(i, 6) * 3.8,
-        size: isAmbient ? 0.45 + seeded(i, 7) * 0.72 : 0.35 + seeded(i, 7) * 0.85,
+        baseRadius: isAmbient ? 1.9 + seeded(i, 3) * 1.5 : 1.15 + seeded(i, 3) * 0.45,
+        orbitSpeed: (0.22 + seeded(i, 4) * 0.52) * (seeded(i, 5) > 0.5 ? 1 : -1),
+        burstSpeed: 1.6 + seeded(i, 6) * 3.2,
+        size: isAmbient ? 0.35 + seeded(i, 7) * 0.55 : 0.3 + seeded(i, 7) * 0.7,
         phase: seeded(i, 8) * Math.PI * 2,
         burstDist: 0,
         burstVel: 0,
@@ -273,16 +269,14 @@ function GiantRainyDroplet() {
     const dt = Math.min(0.05, rawDelta);
     const t = sceneState.reducedMotion ? 0 : clock.elapsedTime;
 
-    // Decay scroll velocity & splash energy smoothly
     sceneState.splashEnergy = Math.max(0, sceneState.splashEnergy - dt * 1.25);
     sceneState.velocity *= Math.pow(0.06, dt);
 
-    // Smoothly track splash energy & scroll-driven spin
     const targetSplash = sceneState.reducedMotion ? 0 : sceneState.splashEnergy;
     smoothSplash.current = THREE.MathUtils.lerp(smoothSplash.current, targetSplash, 0.14);
 
-    const scrollAngle = sceneState.scroll * Math.PI * 4.5 + sceneState.spinTarget;
-    smoothSpin.current = THREE.MathUtils.lerp(smoothSpin.current, scrollAngle, 0.085);
+    const scrollAngle = sceneState.scroll * Math.PI * 4.2 + sceneState.spinTarget;
+    smoothSpin.current = THREE.MathUtils.lerp(smoothSpin.current, scrollAngle, 0.08);
 
     if (dropletMat.current) {
       dropletMat.current.uniforms.uTime.value = t;
@@ -296,129 +290,129 @@ function GiantRainyDroplet() {
     }
 
     if (group.current) {
-      // Position the massive Rainy droplet prominently on the right in Hero,
-      // then gracefully glide across the stage as the user scrolls
+      // Gracefully centered behind the Hero composition, then gliding subtly across sections
       const focusX =
         sceneState.focus === "hero"
-          ? 1.55
+          ? 0.0
           : sceneState.focus === "dive"
-            ? -1.45
+            ? -1.25
             : sceneState.focus === "lens"
-              ? 1.45
+              ? 1.25
               : 0.0;
+      const focusY = sceneState.focus === "hero" ? 0.16 : 0.04;
       const focusScale =
         sceneState.focus === "hero"
-          ? 1.24
+          ? 1.22
           : sceneState.focus === "download" || sceneState.focus === "price"
-            ? 1.1
-            : 1.05;
+            ? 1.12
+            : 1.06;
 
-      const breathing = 1 + Math.sin(t * 1.1) * 0.018 + smoothSplash.current * 0.04;
-      const nextScale = THREE.MathUtils.lerp(group.current.scale.x, focusScale * breathing, 0.07);
+      const breathing = 1 + Math.sin(t * 0.95) * 0.014 + smoothSplash.current * 0.032;
+      const nextScale = THREE.MathUtils.lerp(group.current.scale.x, focusScale * breathing, 0.06);
       group.current.scale.setScalar(nextScale);
 
-      group.current.position.x = THREE.MathUtils.lerp(group.current.position.x, focusX, 0.055);
-      group.current.position.y = Math.sin(t * 0.85) * 0.12 - smoothSplash.current * 0.06;
+      group.current.position.x = THREE.MathUtils.lerp(group.current.position.x, focusX, 0.05);
+      group.current.position.y = THREE.MathUtils.lerp(
+        group.current.position.y,
+        focusY + Math.sin(t * 0.75) * 0.09 - smoothSplash.current * 0.05,
+        0.08,
+      );
       group.current.position.z = THREE.MathUtils.lerp(
         group.current.position.z,
-        sceneState.focus === "hero" ? 0.35 : -0.35,
+        sceneState.focus === "hero" ? -0.95 : -0.75,
         0.05,
       );
 
-      // Dynamic 360°+ scroll spin + velocity banking tilt
-      group.current.rotation.y = t * 0.32 + smoothSpin.current + sceneState.pointerX * 0.25;
-      const bankTilt = THREE.MathUtils.clamp(sceneState.velocity * 0.018, -0.36, 0.36);
+      group.current.rotation.y = t * 0.24 + smoothSpin.current + sceneState.pointerX * 0.18;
+      const bankTilt = THREE.MathUtils.clamp(sceneState.velocity * 0.015, -0.28, 0.28);
       group.current.rotation.z = THREE.MathUtils.lerp(
         group.current.rotation.z,
-        bankTilt + Math.sin(t * 0.55) * 0.045,
-        0.08,
+        bankTilt + Math.sin(t * 0.5) * 0.035,
+        0.07,
       );
       group.current.rotation.x = THREE.MathUtils.lerp(
         group.current.rotation.x,
-        Math.abs(bankTilt) * 0.45 + sceneState.pointerY * 0.12,
-        0.08,
+        Math.abs(bankTilt) * 0.35 + sceneState.pointerY * 0.1,
+        0.07,
       );
     }
 
-    // Update 160 glossy 3D water splash droplets
+    // Update delicate crystal-clear water micro-droplets flung outward on scroll
     if (splashMesh.current && particlesRef.current && dummyRef.current) {
-      const particles = particlesRef.current;
       const dummy = dummyRef.current;
       const splash = smoothSplash.current;
-      const spinDir = sceneState.velocity >= 0 ? 1 : -1;
 
       for (let i = 0; i < SPLASH_COUNT; i += 1) {
-        const p = particles[i];
+        const p = particlesRef.current[i];
 
-        // Trigger radial outward water burst when scroll velocity spikes
-        if (splash > 0.08 && p.burstDist < 0.35 && p.burstVel < 0.6) {
-          const trigger = seeded(i, Math.floor(t * 3) + 11);
-          if (p.isAmbient || trigger < Math.min(0.95, splash * 0.85)) {
+        if (!p.isAmbient) {
+          if (splash > 0.08 && p.burstDist < 0.08 && seeded(i, Math.floor(t * 10)) < splash * 0.48) {
             p.burstVel = p.burstSpeed * (0.45 + splash * 0.85);
-            p.yVel = (p.elev * 0.9 + 0.55) * (0.5 + splash * 0.7);
+            p.yVel = (seeded(i, 11) - 0.35) * 2.1 * splash;
+          }
+
+          if (p.burstDist > 0.001 || p.burstVel > 0.001) {
+            p.burstDist += p.burstVel * dt;
+            p.burstVel *= Math.pow(0.28, dt);
+            p.yVel -= 2.4 * dt;
+            p.yOffset += p.yVel * dt;
+
+            if (p.burstDist > 3.1 || p.yOffset < -2.2) {
+              p.burstDist = 0;
+              p.burstVel = 0;
+              p.yOffset = 0;
+              p.yVel = 0;
+            }
           }
         }
 
-        // Physics step: outward fling + drag + gravity + gentle return orbit
-        p.burstDist += p.burstVel * dt;
-        p.burstVel *= Math.pow(0.14, dt);
-        p.yOffset += p.yVel * dt;
-        p.yVel -= 2.4 * dt; // gravity arc
-
-        // Gently pull droplets back toward the giant droplet when splash calms
-        p.burstDist = THREE.MathUtils.lerp(p.burstDist, 0, dt * (p.isAmbient ? 1.2 : 1.9));
-        p.yOffset = THREE.MathUtils.lerp(p.yOffset, 0, dt * 1.8);
-        if (p.burstDist < 0.05) p.yVel *= 0.6;
-
-        // Tangential spin fling as the giant drop rotates
-        p.angle += (p.orbitSpeed * 0.35 + splash * 2.2 * spinDir) * dt;
-
-        const r = p.baseRadius + p.burstDist;
-        const x = Math.cos(p.angle) * r;
-        const z = Math.sin(p.angle) * r;
-        const y = p.elev * 0.95 + Math.sin(t * 1.4 + p.phase) * 0.16 + p.yOffset;
+        const theta = p.angle + t * p.orbitSpeed + smoothSpin.current * (p.isAmbient ? 0.32 : 0.65);
+        const radius = p.baseRadius + p.burstDist + (p.isAmbient ? Math.sin(t * 0.85 + p.phase) * 0.14 : 0);
+        const x = Math.cos(theta) * radius;
+        const z = Math.sin(theta) * radius;
+        const y = p.elev + p.yOffset + Math.sin(t * 1.1 + p.phase) * 0.1;
 
         dummy.position.set(x, y, z);
 
-        // Point each mini teardrop outward along its splash trajectory
-        dummy.rotation.set(
-          Math.sin(p.angle) * 0.8,
-          -p.angle,
-          -Math.PI / 2 + p.elev * 0.35,
-        );
+        const stretch = p.isAmbient ? 1.0 : 1.0 + Math.min(0.95, p.burstVel * 0.25);
+        const fade = p.isAmbient
+          ? 0.55 + Math.sin(t * 1.3 + p.phase) * 0.18
+          : p.burstDist > 0.01
+            ? Math.max(0.01, (1 - p.burstDist / 3.1) * 0.9)
+            : 0.001;
 
-        // Ambient droplets stay softly visible; burst droplets bloom brightly on scroll
-        const vis = p.isAmbient
-          ? 0.78 + splash * 0.55
-          : Math.min(1.45, (p.burstDist * 0.9 + splash * 0.7));
-        const stretch = 1 + Math.min(0.95, p.burstVel * 0.22);
-        const s = Math.max(0.001, p.size * vis);
-        dummy.scale.set(s, s * stretch, s);
+        dummy.scale.set(p.size * fade, p.size * fade * stretch, p.size * fade);
+        dummy.rotation.set(
+          Math.sin(theta) * 0.32,
+          theta,
+          -Math.cos(theta) * 0.38 - p.burstVel * 0.12,
+        );
         dummy.updateMatrix();
         splashMesh.current.setMatrixAt(i, dummy.matrix);
       }
       splashMesh.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Expanding liquid splash rings around the giant droplet on scroll
-    ringPhase.current = (ringPhase.current + dt * (0.45 + smoothSplash.current * 1.8)) % 1;
+    // Whisper-soft optical water ripples
+    ringPhase.current = (ringPhase.current + dt * (0.3 + smoothSplash.current * 1.3)) % 1;
     const p1 = ringPhase.current;
     const p2 = (ringPhase.current + 0.5) % 1;
+
     if (ring1.current && ring1Mat.current) {
-      const s1 = 1.2 + p1 * (1.8 + smoothSplash.current * 1.5);
+      const s1 = 1.05 + p1 * (2.2 + smoothSplash.current * 1.2);
       ring1.current.scale.set(s1, s1, 1);
-      ring1Mat.current.uniforms.uOpacity.value = (1 - p1) * Math.min(0.75, 0.08 + smoothSplash.current * 0.65);
+      ring1Mat.current.uniforms.uOpacity.value = (1 - p1) * (0.025 + smoothSplash.current * 0.07);
     }
     if (ring2.current && ring2Mat.current) {
-      const s2 = 1.2 + p2 * (1.8 + smoothSplash.current * 1.5);
+      const s2 = 1.05 + p2 * (2.2 + smoothSplash.current * 1.2);
       ring2.current.scale.set(s2, s2, 1);
-      ring2Mat.current.uniforms.uOpacity.value = (1 - p2) * Math.min(0.75, 0.08 + smoothSplash.current * 0.65);
+      ring2Mat.current.uniforms.uOpacity.value = (1 - p2) * (0.02 + smoothSplash.current * 0.06);
     }
   });
 
   return (
-    <group ref={group} position={[1.55, 0.04, 0.35]}>
-      {/* Massive sculptural 3D Rainy Water Drop */}
+    <group ref={group} position={[0.0, 0.16, -0.95]}>
+      {/* Main optical clear-glass Rainy teardrop */}
       <mesh geometry={mainGeo}>
         <shaderMaterial
           ref={dropletMat}
@@ -434,7 +428,7 @@ function GiantRainyDroplet() {
         />
       </mesh>
 
-      {/* Luminous Fresnel crystal rim shell */}
+      {/* Razor-thin Fresnel optical edge highlight */}
       <mesh geometry={rimGeo}>
         <shaderMaterial
           ref={rimMat}
@@ -450,22 +444,23 @@ function GiantRainyDroplet() {
         />
       </mesh>
 
-      {/* 160 glossy 3D micro water droplets that splash outward on scroll */}
+      {/* Delicate translucent crystal-clear glass micro-droplets */}
       <instancedMesh ref={splashMesh} args={[miniDropGeo, undefined, SPLASH_COUNT]}>
         <meshStandardMaterial
-          color="#5ecbff"
-          emissive="#1764ff"
-          emissiveIntensity={0.38}
-          roughness={0.08}
-          metalness={0.18}
+          color="#f4faff"
+          emissive="#d9eefc"
+          emissiveIntensity={0.08}
+          roughness={0.04}
+          metalness={0.08}
           transparent
-          opacity={0.82}
+          opacity={0.38}
+          depthWrite={false}
         />
       </instancedMesh>
 
-      {/* Two subtle liquid splash rings */}
-      <mesh ref={ring1} position={[0, -0.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.0, 0.022, 16, 72]} />
+      {/* Whisper-soft caustic splash rings */}
+      <mesh ref={ring1} position={[0, -0.58, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.0, 0.014, 16, 72]} />
         <shaderMaterial
           ref={ring1Mat}
           vertexShader={dropletRimVertex}
@@ -473,14 +468,14 @@ function GiantRainyDroplet() {
           uniforms={{
             uTime: { value: 0 },
             uSplash: { value: 0 },
-            uOpacity: { value: 0.1 },
+            uOpacity: { value: 0.04 },
           }}
           transparent
           depthWrite={false}
         />
       </mesh>
-      <mesh ref={ring2} position={[0, -0.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.0, 0.018, 16, 72]} />
+      <mesh ref={ring2} position={[0, -0.58, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.0, 0.012, 16, 72]} />
         <shaderMaterial
           ref={ring2Mat}
           vertexShader={dropletRimVertex}
@@ -488,7 +483,7 @@ function GiantRainyDroplet() {
           uniforms={{
             uTime: { value: 0 },
             uSplash: { value: 0 },
-            uOpacity: { value: 0.1 },
+            uOpacity: { value: 0.04 },
           }}
           transparent
           depthWrite={false}
@@ -503,13 +498,13 @@ export function RainWorld() {
     <div className="webgl-stage" data-webgl="active" aria-hidden="true">
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [-0.15, 0.18, 7.15], fov: 38, near: 0.1, far: 60 }}
+        camera={{ position: [0.0, 0.12, 7.25], fov: 38, near: 0.1, far: 60 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        <ambientLight intensity={1.3} color="#eaf5ff" />
-        <directionalLight position={[4, 7, 5]} intensity={2.2} color="#ffffff" />
-        <directionalLight position={[-5, 2, 4]} intensity={1.1} color="#38bdf8" />
-        <pointLight position={[0, -3, 3]} intensity={0.9} color="#1764ff" />
+        <ambientLight intensity={1.35} color="#f5faff" />
+        <directionalLight position={[4, 7, 5]} intensity={1.85} color="#ffffff" />
+        <directionalLight position={[-5, 2, 4]} intensity={0.75} color="#d6ecff" />
+        <pointLight position={[0, -3, 3]} intensity={0.4} color="#bae6fd" />
         <StudioEnv />
         <CameraRig />
         <SkyBackdrop />

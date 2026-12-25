@@ -21,7 +21,7 @@ export function RainyDiveDemo() {
         <div className="stage-download-row">
           <a href="/api/download?product=rainydive" download className="btn-ink">
             <Download className="h-4 w-4" />
-            <span>RAINYDIVE татах · 1 хоног үнэгүй</span>
+            <span>RAINYDIVE татах · 3 хоног үнэгүй</span>
           </a>
           <span className="stage-download-note">Windows 10 / 11 (64-bit) · Карт шаардахгүй</span>
         </div>

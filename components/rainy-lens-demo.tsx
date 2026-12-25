@@ -19,9 +19,9 @@ export function RainyLensDemo() {
           <div className="stage-download-row stage-download-end">
             <a href="/api/download?product=rainy-lens" download className="btn-ink">
               <Download className="h-4 w-4" />
-              <span>RAINY LENS татах · 1 хоног үнэгүй</span>
+              <span>RAINY LENS татах · 3 хоног үнэгүй</span>
             </a>
-            <span className="stage-download-note">Windows 10 / 11 (64-bit) · 24 цагийн бүрэн демо</span>
+            <span className="stage-download-note">Windows 10 / 11 (64-bit) · 72 цагийн бүрэн демо</span>
           </div>
         </div>
       </div>

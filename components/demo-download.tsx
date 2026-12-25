@@ -11,7 +11,7 @@ const DEMOS = [
     href: "/api/download?product=rainydive",
     button: "RAINYDIVE татах",
     highlights: [
-      "1 хоног (24 цаг) бүх боломжийг үнэгүй туршина",
+      "3 хоног (72 цаг) бүх боломжийг үнэгүй туршина",
       "Сэрээх үг «Рэйни» болон кирилл / латин тушаал",
       "Интернэтгүй орчинд дотоод whisper.cpp хөдөлгүүрээр ажиллана",
     ],
@@ -24,7 +24,7 @@ const DEMOS = [
     href: "/api/download?product=rainy-lens",
     button: "RAINY LENS татах",
     highlights: [
-      "1 хоног (24 цаг) бүх горимыг үнэгүй туршина",
+      "3 хоног (72 цаг) бүх горимыг үнэгүй туршина",
       "Auto · Hover · Region горим ба Ctrl+Alt+O эх текст харах",
       "Эх программын файлыг өөрчлөхгүй, бүрэн оффлайн",
     ],
@@ -36,11 +36,11 @@ export function DemoDownload() {
     <section id="download" className="download-stage relative z-10">
       <div className="download-head copy-plate">
         <div>
-          <p className="hero-index">05 — 1 ХОНОГ ҮНЭГҮЙ ДЕМО</p>
+          <p className="hero-index">05 — 3 ХОНОГ ҮНЭГҮЙ ДЕМО</p>
           <h2 className="display editorial-title">Татаж аваад туршаарай</h2>
         </div>
         <p className="download-note">
-          Хоёр программыг хоёуланг нь 1 хоногийн турш үнэ төлбөргүй, карт болон бүртгэл шаардахгүйгээр
+          Хоёр программыг хоёуланг нь 3 хоногийн турш үнэ төлбөргүй, карт болон бүртгэл шаардахгүйгээр
           компьютер дээрээ бүрэн туршиж үзэх боломжтой.
         </p>
       </div>
@@ -50,7 +50,7 @@ export function DemoDownload() {
           <article key={item.id} className="download-card">
             <div className="download-card-top">
               <span className="download-pill">{item.badge}</span>
-              <span className="download-free-tag">1 хоног үнэгүй</span>
+              <span className="download-free-tag">3 хоног үнэгүй</span>
             </div>
             <h3>{item.name}</h3>
             <p className="download-tagline">{item.tagline}</p>

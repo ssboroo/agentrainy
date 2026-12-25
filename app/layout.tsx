@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s · RAINY STUDIO",
   },
   description:
-    "RAINYDIVE дуу хоолойгоор Windows удирдана. RAINY LENS дурын программын цэсийг монгол болгоно. Хоёулаа оффлайн ажиллана — 1 хоног үнэгүй туршаарай.",
+    "RAINYDIVE дуу хоолойгоор Windows удирдана. RAINY LENS дурын программын цэсийг монгол болгоно. Хоёулаа оффлайн ажиллана — 3 хоног үнэгүй туршаарай.",
   applicationName: "RAINY STUDIO",
   keywords: [
     "RAINY STUDIO",
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "RAINY STUDIO · Хэлээд хийлгэ. Хараад ойлго.",
     description:
-      "RAINYDIVE дуу хоолойгоор Windows удирдана. RAINY LENS дурын программын цэсийг монгол болгоно. 1 хоног үнэгүй туршаарай.",
+      "RAINYDIVE дуу хоолойгоор Windows удирдана. RAINY LENS дурын программын цэсийг монгол болгоно. 3 хоног үнэгүй туршаарай.",
     url: "https://agent.rainy.studio",
     siteName: "RAINY STUDIO",
     locale: "mn_MN",

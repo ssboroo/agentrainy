@@ -49,7 +49,7 @@ export function Pricing() {
         <div className="pricing-coming-note">
           <p className="pricing-note">
             Төлбөрийн багцууд болон албан ёсны үнийн мэдээлэл удахгүй нээгдэнэ. Тэр болтол хоёр
-            программыг хоёуланг нь 1 хоног үнэгүй татаж туршаарай.
+            программыг хоёуланг нь 3 хоног үнэгүй татаж туршаарай.
           </p>
           <Link
             href="/#download"
@@ -61,7 +61,7 @@ export function Pricing() {
             }}
           >
             <Download className="h-4 w-4" />
-            <span>1 хоног үнэгүй демо татах</span>
+            <span>3 хоног үнэгүй демо татах</span>
           </Link>
         </div>
       </div>
