@@ -1,24 +1,32 @@
 /**
  * Resolve the newest downloadable Windows installer from a public GitHub repo's
- * releases (prereleases included, drafts skipped). Results are cached in memory
- * for 5 minutes per isolate so the storefront does not hammer GitHub.
+ * releases (prereleases included, drafts skipped). Results are cached briefly
+ * per isolate so the storefront does not hammer GitHub.
  *
  * Primary source is the GitHub REST API. If that is unavailable (for example the
  * unauthenticated rate limit on shared Cloudflare egress IPs), the public
- * github.com releases pages are parsed instead.
+ * github.com releases pages are parsed instead. As a last resort, GitHub's
+ * `/releases/latest/download/...` redirect is used when the product publishes
+ * a stable latest release.
  */
 
 export type ReleaseProduct = "rainydive" | "rainy-lens";
 
-export const RELEASE_REPOS: Record<ReleaseProduct, { repo: string; fallback: string }> = {
+export const RELEASE_REPOS: Record<
+  ReleaseProduct,
+  { repo: string; fallback: string; latestDownload: string | null }
+> = {
   rainydive: {
     repo: "ssboroo/Rainydive",
-    // Rainydive publishes prereleases only, so /releases/latest would land on the list anyway.
+    // Rainydive currently publishes prereleases only, so /releases/latest is empty.
     fallback: "https://github.com/ssboroo/Rainydive/releases",
+    latestDownload: null,
   },
   "rainy-lens": {
     repo: "ssboroo/Rainy-Lens",
     fallback: "https://github.com/ssboroo/Rainy-Lens/releases/latest",
+    latestDownload:
+      "https://github.com/ssboroo/Rainy-Lens/releases/latest/download/Rainy-Lens-Setup.exe",
   },
 };
 
@@ -50,8 +58,13 @@ interface ReleaseCandidate {
   assets: GhAsset[];
 }
 
-const TTL_MS = 5 * 60 * 1000;
+const TTL_MS = 60 * 1000;
 const cache = new Map<ReleaseProduct, { at: number; value: ResolvedDownload }>();
+
+interface CachedDownload {
+  at: number;
+  value: ResolvedDownload;
+}
 
 function assetScore(name: string): number {
   const n = name.toLowerCase();
@@ -95,6 +108,35 @@ function githubHeaders(accept: string): Record<string, string> {
   const token = process.env.GITHUB_TOKEN;
   if (token && accept.includes("github+json")) headers.Authorization = `Bearer ${token}`;
   return headers;
+}
+
+/** Direct installer URL that GitHub always redirects to the newest stable asset. */
+async function fromLatestDownload(
+  product: ReleaseProduct,
+  url: string,
+): Promise<ResolvedDownload | null> {
+  try {
+    const response = await fetch(url, {
+      method: "HEAD",
+      redirect: "manual",
+      headers: githubHeaders("*/*"),
+      signal: AbortSignal.timeout(8000),
+    });
+    const location = response.headers.get("location");
+    const resolved = location ? new URL(location, url).toString() : url;
+    if (!response.ok && response.status !== 302 && response.status !== 301) return null;
+    const tagMatch = resolved.match(/\/releases\/download\/([^/]+)\//);
+    const assetMatch = resolved.match(/\/releases\/download\/[^/]+\/([^/?#]+)/);
+    return {
+      product,
+      tag: tagMatch ? decodeURIComponent(tagMatch[1]) : null,
+      asset: assetMatch ? decodeURIComponent(assetMatch[1]) : null,
+      url: resolved.includes("/releases/download/") ? resolved : url,
+      source: "asset",
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** Primary source: GitHub REST API (includes prereleases, marks drafts). */
@@ -203,13 +245,16 @@ function edgeCache(): EdgeCache | null {
 
 const edgeKey = (product: ReleaseProduct) => `https://rainy-studio-release-cache.invalid/${product}`;
 
-async function readEdge(product: ReleaseProduct): Promise<ResolvedDownload | null> {
+async function readEdge(product: ReleaseProduct): Promise<CachedDownload | null> {
   try {
     const store = edgeCache();
     if (!store) return null;
     const hit = await store.match(edgeKey(product));
     if (!hit) return null;
-    return (await hit.json()) as ResolvedDownload;
+    const payload = (await hit.json()) as CachedDownload | ResolvedDownload;
+    if ("value" in payload && payload.value) return payload;
+    if ("url" in payload) return { at: 0, value: payload };
+    return null;
   } catch {
     return null;
   }
@@ -219,10 +264,11 @@ async function writeEdge(product: ReleaseProduct, value: ResolvedDownload) {
   try {
     const store = edgeCache();
     if (!store) return;
+    const payload: CachedDownload = { at: Date.now(), value };
     await store.put(
       edgeKey(product),
-      new Response(JSON.stringify(value), {
-        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
+      new Response(JSON.stringify(payload), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
       }),
     );
   } catch {
@@ -230,24 +276,43 @@ async function writeEdge(product: ReleaseProduct, value: ResolvedDownload) {
   }
 }
 
+function isFresh(entry: CachedDownload | null): entry is CachedDownload {
+  return Boolean(entry && Date.now() - entry.at < TTL_MS);
+}
+
 export async function resolveLatestDownload(product: ReleaseProduct): Promise<ResolvedDownload> {
   const hit = cache.get(product);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
   const edgeHit = await readEdge(product);
-  if (edgeHit && edgeHit.source === "asset") {
-    cache.set(product, { at: Date.now(), value: edgeHit });
-    return edgeHit;
+  if (isFresh(edgeHit) && edgeHit.value.source === "asset") {
+    cache.set(product, { at: edgeHit.at, value: edgeHit.value });
+    return edgeHit.value;
   }
 
-  const { repo, fallback } = RELEASE_REPOS[product];
-  const fallbackValue: ResolvedDownload = { product, tag: null, asset: null, url: fallback, source: "fallback" };
+  const { repo, fallback, latestDownload } = RELEASE_REPOS[product];
+  const fallbackValue: ResolvedDownload = {
+    product,
+    tag: null,
+    asset: null,
+    url: latestDownload ?? fallback,
+    source: "fallback",
+  };
 
   const ordered =
     (await withRetry(() => fromApi(repo), 2)) ?? (await withRetry(() => fromHtml(repo), 3));
   if (!ordered) {
-    // GitHub unreachable right now: reuse the last good resolution from the edge cache if any.
-    const previous = await readEdge(product);
-    return previous ?? fallbackValue;
+    // GitHub API/HTML unreachable: try the public latest-download redirect, then last good cache.
+    if (latestDownload) {
+      const redirected = await fromLatestDownload(product, latestDownload);
+      if (redirected) {
+        const value = { ...redirected, product };
+        cache.set(product, { at: Date.now(), value });
+        await writeEdge(product, value);
+        return value;
+      }
+    }
+    const previous = edgeHit ?? (await readEdge(product));
+    return previous?.value ?? fallbackValue;
   }
 
   for (const release of ordered) {

@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   // ?meta=1 lets the page show the live latest version tag without starting a download.
   if (url.searchParams.get("meta") === "1") {
     return NextResponse.json(resolved, {
-      headers: { "Cache-Control": "public, max-age=300" },
+      headers: { "Cache-Control": "public, max-age=60" },
     });
   }
 
