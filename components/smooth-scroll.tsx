@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Lenis from "lenis";
 import { lenisStore, scrollToId } from "@/lib/lenis-store";
-import { focusFromScroll, sceneState } from "@/lib/scene-state";
+import { sceneState, syncSceneFromDom } from "@/lib/scene-state";
 
 export function SmoothScroll() {
   useEffect(() => {
@@ -25,7 +25,7 @@ export function SmoothScroll() {
       lastY = y;
 
       sceneState.scroll = progress;
-      sceneState.focus = focusFromScroll(progress);
+      syncSceneFromDom();
       if (Math.abs(delta) > 0.2) {
         sceneState.velocity = Math.max(-60, Math.min(60, delta * 0.45));
         sceneState.spinTarget += delta * 0.0055;
@@ -34,6 +34,7 @@ export function SmoothScroll() {
     };
 
     window.addEventListener("scroll", syncNativeScroll, { passive: true });
+    syncSceneFromDom();
 
     if (media.matches) {
       return () => {
@@ -55,7 +56,7 @@ export function SmoothScroll() {
 
     lenis.on("scroll", ({ progress, velocity }) => {
       sceneState.scroll = progress;
-      sceneState.focus = focusFromScroll(progress);
+      syncSceneFromDom();
       sceneState.velocity = velocity;
       if (Math.abs(velocity) > 0.1) {
         sceneState.spinTarget += velocity * 0.0038;

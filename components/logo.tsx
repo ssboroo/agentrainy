@@ -32,7 +32,7 @@ export function RainyLogo({
         />
       </svg>
       {markOnly ? null : (
-        <span className="text-[15px] font-extrabold tracking-[0.18em] text-ink">
+        <span className="logo-wordmark text-[15px] font-extrabold tracking-[0.18em]">
           RAINY
         </span>
       )}

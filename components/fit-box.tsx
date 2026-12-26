@@ -22,7 +22,9 @@ export function FitBox({
 
     const update = () => {
       const parent = node.parentElement;
-      const available = Math.max(1, (parent?.clientWidth ?? width) - 0);
+      const parentWidth = parent?.clientWidth ?? width;
+      const viewportWidth = Math.max(1, window.innerWidth - 32);
+      const available = Math.max(1, Math.min(parentWidth, viewportWidth));
       setScale(Math.min(1, available / width));
     };
 

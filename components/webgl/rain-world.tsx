@@ -1,14 +1,18 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
+import { buildRainField, DIVE_SVG, LENS_SVG, sampleLogoTargets, STUDIO_SVG } from "@/lib/logo-targets";
 import { sceneState } from "@/lib/scene-state";
 import {
-  beadFragment,
-  beadVertex,
   causticFragment,
   causticVertex,
+  emblemFragment,
+  emblemVertex,
+  morphFragment,
+  morphVertex,
   rainStreakFragment,
   rainStreakVertex,
   skyFragment,
@@ -16,11 +20,11 @@ import {
 } from "./shaders";
 
 const CAMERA_KEYS = [
-  { t: 0, pos: new THREE.Vector3(0.0, 0.12, 7.25), look: new THREE.Vector3(0.0, 0.05, 0) },
-  { t: 0.28, pos: new THREE.Vector3(0.55, 0.18, 7.3), look: new THREE.Vector3(0.0, 0.04, 0) },
-  { t: 0.56, pos: new THREE.Vector3(-0.55, 0.24, 7.35), look: new THREE.Vector3(0.0, 0.05, 0) },
-  { t: 0.82, pos: new THREE.Vector3(0.0, 0.4, 7.2), look: new THREE.Vector3(0.0, 0.06, 0) },
-  { t: 1, pos: new THREE.Vector3(0.08, 0.48, 7.4), look: new THREE.Vector3(0.0, 0.08, 0) },
+  { t: 0, pos: new THREE.Vector3(0.04, 0.06, 7.7), look: new THREE.Vector3(0.12, 0.02, 0) },
+  { t: 0.28, pos: new THREE.Vector3(-0.08, 0.12, 7.85), look: new THREE.Vector3(-0.12, 0.04, 0) },
+  { t: 0.52, pos: new THREE.Vector3(0.08, 0.14, 7.8), look: new THREE.Vector3(0.12, 0.04, 0) },
+  { t: 0.78, pos: new THREE.Vector3(0.0, 0.28, 8.2), look: new THREE.Vector3(0.0, 0.06, 0) },
+  { t: 1, pos: new THREE.Vector3(0.04, 0.36, 8.45), look: new THREE.Vector3(0.0, 0.08, 0) },
 ];
 
 function lerpCamera(progress: number) {
@@ -37,6 +41,32 @@ function lerpCamera(progress: number) {
   };
 }
 
+function seeded(i: number, salt: number) {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function createTeardropGeometry(scale = 1, radialSegments = 64, heightSegments = 48) {
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= heightSegments; i += 1) {
+    const t = i / heightSegments;
+    const y = THREE.MathUtils.lerp(-1.65, 2.05, t) * scale;
+    const belly = Math.sin(Math.PI * Math.pow(t, 0.76));
+    const taper = Math.pow(1 - t, 0.52);
+    const r = Math.max(0.0008, belly * taper * 1.98 * scale);
+    pts.push(new THREE.Vector2(i === 0 || i === heightSegments ? 0.0005 : r, y));
+  }
+  const geo = new THREE.LatheGeometry(pts, radialSegments);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function shapesFromSvg(svg: string) {
+  const loader = new SVGLoader();
+  const data = loader.parse(svg);
+  return data.paths.flatMap((path) => path.toShapes());
+}
+
 function StudioReady() {
   useLayoutEffect(() => {
     sceneState.webglReady = true;
@@ -50,14 +80,13 @@ function StudioReady() {
 function CameraRig() {
   const targetPos = useRef(new THREE.Vector3());
   const targetLook = useRef(new THREE.Vector3());
-  const currentLook = useRef(new THREE.Vector3(0, 0.05, 0));
+  const currentLook = useRef(new THREE.Vector3(0.12, 0.02, 0));
 
   useFrame(({ camera }) => {
     const { pos, look } = lerpCamera(sceneState.scroll);
-    // Gentle pointer parallax: the rain depth layers separate as the camera drifts.
     targetPos.current.set(
-      pos.x + sceneState.pointerX * 0.32,
-      pos.y - sceneState.pointerY * 0.2,
+      pos.x + sceneState.pointerX * 0.22,
+      pos.y - sceneState.pointerY * 0.12,
       pos.z,
     );
     targetLook.current.set(
@@ -65,9 +94,8 @@ function CameraRig() {
       look.y - sceneState.pointerY * 0.04,
       look.z,
     );
-
-    camera.position.lerp(targetPos.current, 0.05);
-    currentLook.current.lerp(targetLook.current, 0.05);
+    camera.position.lerp(targetPos.current, 0.055);
+    currentLook.current.lerp(targetLook.current, 0.055);
     camera.lookAt(currentLook.current);
   });
 
@@ -77,17 +105,28 @@ function CameraRig() {
 function SkyBackdrop() {
   const mat = useRef<THREE.ShaderMaterial>(null);
   useFrame(({ clock }) => {
-    if (mat.current) mat.current.uniforms.uTime.value = clock.elapsedTime;
+    if (!mat.current) return;
+    mat.current.uniforms.uTime.value = sceneState.reducedMotion ? 0 : clock.elapsedTime;
+    mat.current.uniforms.uScroll.value = sceneState.scroll;
+    mat.current.uniforms.uPointer.value.set(sceneState.pointerX, sceneState.pointerY);
+    mat.current.uniforms.uDive.value = sceneState.morphDive;
+    mat.current.uniforms.uLens.value = sceneState.morphLens;
   });
 
   return (
-    <mesh position={[0, 0, -14]} scale={[34, 24, 1]}>
+    <mesh position={[0, 0, -14]} scale={[36, 24, 1]}>
       <planeGeometry args={[1, 1]} />
       <shaderMaterial
         ref={mat}
         vertexShader={skyVertex}
         fragmentShader={skyFragment}
-        uniforms={{ uTime: { value: 0 } }}
+        uniforms={{
+          uTime: { value: 0 },
+          uScroll: { value: 0 },
+          uPointer: { value: new THREE.Vector2() },
+          uDive: { value: 0 },
+          uLens: { value: 0 },
+        }}
         depthWrite={false}
       />
     </mesh>
@@ -97,15 +136,16 @@ function SkyBackdrop() {
 function CausticFloor() {
   const mat = useRef<THREE.ShaderMaterial>(null);
   useFrame(({ clock }) => {
-    if (mat.current) {
-      mat.current.uniforms.uTime.value = clock.elapsedTime;
-      mat.current.uniforms.uSplash.value = sceneState.splashEnergy;
-    }
+    if (!mat.current) return;
+    mat.current.uniforms.uTime.value = sceneState.reducedMotion ? 0 : clock.elapsedTime;
+    mat.current.uniforms.uSplash.value = sceneState.splashEnergy;
+    mat.current.uniforms.uMorph.value =
+      sceneState.morphStudio + sceneState.morphDive + sceneState.morphLens;
   });
 
   return (
-    <mesh position={[0, -2.6, -0.4]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[15, 15]} />
+    <mesh position={[0, -2.7, -0.4]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[16, 16]} />
       <shaderMaterial
         ref={mat}
         vertexShader={causticVertex}
@@ -113,6 +153,7 @@ function CausticFloor() {
         uniforms={{
           uTime: { value: 0 },
           uSplash: { value: 0 },
+          uMorph: { value: 0 },
         }}
         transparent
         depthWrite={false}
@@ -121,237 +162,481 @@ function CausticFloor() {
   );
 }
 
-function seeded(i: number, salt: number) {
-  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
+const STREAK_COUNT_DESKTOP = 180;
+const STREAK_COUNT_MOBILE = 90;
 
-const Z_FAR = -5;
-const Z_NEAR = 1.5;
-const FIELD_TOP = 6.2;
-const FIELD_BOTTOM = -6.2;
-const FIELD_HEIGHT = FIELD_TOP - FIELD_BOTTOM;
-const FIELD_HALF_WIDTH = 9.2;
-
-const STREAK_COUNT = 220;
-const BEAD_COUNT = 108;
-
-interface Streak {
-  x: number;
-  y: number;
-  z: number;
-  depth: number; // 0 far .. 1 near
-  length: number;
-  width: number;
-  speed: number;
-  sway: number;
-  phase: number;
-}
-
-interface Bead {
-  x: number;
-  y: number;
-  z: number;
-  depth: number;
-  radius: number;
-  speed: number;
-  drift: number;
-  phase: number;
-}
-
-function depthOf(z: number) {
-  return THREE.MathUtils.clamp((z - Z_FAR) / (Z_NEAR - Z_FAR), 0, 1);
-}
-
-function buildStreaks(): Streak[] {
-  const list: Streak[] = [];
-  for (let i = 0; i < STREAK_COUNT; i += 1) {
-    // Bias slightly toward the middle/back so foreground streaks stay sparse and airy.
-    const z = THREE.MathUtils.lerp(Z_FAR, Z_NEAR, Math.pow(seeded(i, 3), 1.25));
-    const depth = depthOf(z);
-    list.push({
-      x: (seeded(i, 1) * 2 - 1) * FIELD_HALF_WIDTH,
-      y: THREE.MathUtils.lerp(FIELD_BOTTOM, FIELD_TOP, seeded(i, 2)),
-      z,
-      depth,
-      length: THREE.MathUtils.lerp(0.32, 1.05, depth) * (0.75 + seeded(i, 4) * 0.5),
-      width: THREE.MathUtils.lerp(0.011, 0.024, depth) * (0.85 + seeded(i, 5) * 0.3),
-      speed: THREE.MathUtils.lerp(1.1, 3.4, depth) * (0.85 + seeded(i, 6) * 0.3),
-      sway: 0.02 + seeded(i, 7) * 0.05,
-      phase: seeded(i, 8) * Math.PI * 2,
+function FineRain({ count }: { count: number }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const streaks = useMemo(() => {
+    return Array.from({ length: count }, (_, i) => {
+      const z = THREE.MathUtils.lerp(-5, 1.4, Math.pow(seeded(i, 3), 1.2));
+      const depth = THREE.MathUtils.clamp((z + 5) / 6.4, 0, 1);
+      return {
+        x: (seeded(i, 1) * 2 - 1) * 9.2,
+        y: THREE.MathUtils.lerp(-6.2, 6.2, seeded(i, 2)),
+        z,
+        depth,
+        length: THREE.MathUtils.lerp(0.28, 0.95, depth),
+        width: THREE.MathUtils.lerp(0.01, 0.022, depth),
+        speed: THREE.MathUtils.lerp(1.0, 3.1, depth),
+        phase: seeded(i, 8) * Math.PI * 2,
+      };
     });
-  }
-  return list;
-}
+  }, [count]);
 
-function buildBeads(): Bead[] {
-  const list: Bead[] = [];
-  for (let i = 0; i < BEAD_COUNT; i += 1) {
-    const z = THREE.MathUtils.lerp(Z_FAR, Z_NEAR, Math.pow(seeded(i, 23), 1.35));
-    const depth = depthOf(z);
-    list.push({
-      x: (seeded(i, 21) * 2 - 1) * FIELD_HALF_WIDTH,
-      y: THREE.MathUtils.lerp(FIELD_BOTTOM, FIELD_TOP, seeded(i, 22)),
-      z,
-      depth,
-      // Genuinely small: 0.025 (far) .. 0.09 (near) world units.
-      radius: Math.min(0.09, THREE.MathUtils.lerp(0.03, 0.09, depth) * (0.85 + seeded(i, 24) * 0.2)),
-      speed: THREE.MathUtils.lerp(0.22, 0.85, depth) * (0.8 + seeded(i, 25) * 0.4),
-      drift: (seeded(i, 26) - 0.5) * 0.08,
-      phase: seeded(i, 27) * Math.PI * 2,
-    });
-  }
-  return list;
-}
-
-function wrapY(y: number) {
-  let v = y;
-  while (v < FIELD_BOTTOM) v += FIELD_HEIGHT;
-  while (v > FIELD_TOP) v -= FIELD_HEIGHT;
-  return v;
-}
-
-function FineRain() {
-  const streakMesh = useRef<THREE.InstancedMesh>(null);
-  const beadMesh = useRef<THREE.InstancedMesh>(null);
-
-  const streaks = useMemo(() => buildStreaks(), []);
-  const beads = useMemo(() => buildBeads(), []);
-
-  const streakGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(1, 1, 1, 1);
-    const opacity = new Float32Array(STREAK_COUNT);
-    const tint = new Float32Array(STREAK_COUNT);
-    for (let i = 0; i < STREAK_COUNT; i += 1) {
-      // Tasteful low opacity: 0.16 far .. 0.38 near.
-      opacity[i] = THREE.MathUtils.lerp(0.2, 0.38, streaks[i].depth) * (0.88 + seeded(i, 9) * 0.12);
+  const geo = useMemo(() => {
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    const opacity = new Float32Array(count);
+    const tint = new Float32Array(count);
+    for (let i = 0; i < count; i += 1) {
+      opacity[i] = THREE.MathUtils.lerp(0.16, 0.34, streaks[i].depth);
       tint[i] = seeded(i, 10);
     }
-    geo.setAttribute("aOpacity", new THREE.InstancedBufferAttribute(opacity, 1));
-    geo.setAttribute("aTint", new THREE.InstancedBufferAttribute(tint, 1));
-    return geo;
-  }, [streaks]);
+    geometry.setAttribute("aOpacity", new THREE.InstancedBufferAttribute(opacity, 1));
+    geometry.setAttribute("aTint", new THREE.InstancedBufferAttribute(tint, 1));
+    return geometry;
+  }, [count, streaks]);
 
-  const beadGeo = useMemo(() => {
-    const geo = new THREE.SphereGeometry(1, 18, 14);
-    const opacity = new Float32Array(BEAD_COUNT);
-    const soft = new Float32Array(BEAD_COUNT);
-    for (let i = 0; i < BEAD_COUNT; i += 1) {
-      opacity[i] = THREE.MathUtils.lerp(0.3, 0.58, beads[i].depth);
-      soft[i] = 1 - beads[i].depth;
-    }
-    geo.setAttribute("aOpacity", new THREE.InstancedBufferAttribute(opacity, 1));
-    geo.setAttribute("aSoft", new THREE.InstancedBufferAttribute(soft, 1));
-    return geo;
-  }, [beads]);
-
-  useLayoutEffect(() => {
-    return () => {
-      streakGeo.dispose();
-      beadGeo.dispose();
-    };
-  }, [streakGeo, beadGeo]);
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const flow = useRef(0);
-  const beadFlow = useRef(0);
-  const breeze = useRef(0);
-  const speedBoost = useRef(1);
 
   useFrame(({ clock }, rawDelta) => {
     const dt = Math.min(0.05, rawDelta);
+    const motion = sceneState.reducedMotion ? 0.2 : 1;
+    flow.current += dt * motion * (1 + Math.min(1.2, Math.abs(sceneState.velocity) * 0.04));
+    const formed =
+      (sceneState.morphStudio + sceneState.morphDive + sceneState.morphLens) *
+      (1 - sceneState.morphRain);
+    const fade = 1 - formed * 0.55;
+    if (!mesh.current) return;
     const t = sceneState.reducedMotion ? 0 : clock.elapsedTime;
+    for (let i = 0; i < count; i += 1) {
+      const s = streaks[i];
+      let y = s.y - flow.current * s.speed;
+      while (y < -6.2) y += 12.4;
+      dummy.position.set(s.x + Math.sin(t * 0.5 + s.phase) * 0.04, y, s.z);
+      dummy.rotation.set(0, 0, 0.12);
+      dummy.scale.set(s.width, s.length, 1);
+      dummy.updateMatrix();
+      mesh.current.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.current.instanceMatrix.needsUpdate = true;
+    const material = mesh.current.material as THREE.ShaderMaterial;
+    if (material.uniforms?.uFade) material.uniforms.uFade.value = fade;
+  });
 
-    sceneState.splashEnergy = Math.max(0, sceneState.splashEnergy - dt * 1.25);
-    sceneState.velocity *= Math.pow(0.06, dt);
+  return (
+    <instancedMesh ref={mesh} args={[geo, undefined, count]} frustumCulled={false}>
+      <shaderMaterial
+        vertexShader={rainStreakVertex}
+        fragmentShader={rainStreakFragment}
+        uniforms={{ uFade: { value: 1 } }}
+        transparent
+        depthWrite={false}
+        side={THREE.DoubleSide}
+      />
+    </instancedMesh>
+  );
+}
 
-    const scrollEnergy = sceneState.reducedMotion
-      ? 0
-      : Math.min(1.6, Math.abs(sceneState.velocity) * 0.06 + sceneState.splashEnergy);
-    speedBoost.current = THREE.MathUtils.lerp(speedBoost.current, 1 + scrollEnergy * 0.9, 0.06);
+function logoOffset() {
+  const mobile = sceneState.mobile;
+  if (sceneState.focus === "dive") return { x: mobile ? -0.78 : -2.82, y: mobile ? 1.58 : 1.48 };
+  if (sceneState.focus === "lens") return { x: mobile ? 0.78 : 2.42, y: mobile ? 1.58 : 1.38 };
+  return { x: mobile ? 0.78 : 2.48, y: mobile ? 2.08 : 1.02 };
+}
 
-    const motion = sceneState.reducedMotion ? 0.25 : 1;
-    flow.current += dt * speedBoost.current * motion;
-    beadFlow.current += dt * speedBoost.current * motion;
+function MorphCloud({ count }: { count: number }) {
+  const mat = useRef<THREE.ShaderMaterial>(null);
+  const field = useMemo(() => buildRainField(count), [count]);
 
-    // Gentle breeze ~6-8 degrees, leaning a touch more while scrolling.
-    const breezeTarget =
-      THREE.MathUtils.degToRad(7) +
-      THREE.MathUtils.clamp(sceneState.velocity * 0.004, -0.05, 0.05) +
-      Math.sin(t * 0.23) * 0.012 +
-      sceneState.pointerX * 0.01;
-    breeze.current = THREE.MathUtils.lerp(breeze.current, breezeTarget, 0.04);
-    const tilt = breeze.current;
+  const geo = useMemo(() => {
+    const sphere = new THREE.SphereGeometry(1, 10, 8);
+    const geometry = new THREE.InstancedBufferGeometry();
+    if (sphere.index) geometry.setIndex(sphere.index.clone());
+    geometry.setAttribute("position", sphere.getAttribute("position").clone());
+    geometry.setAttribute("normal", sphere.getAttribute("normal").clone());
+    geometry.instanceCount = count;
 
-    if (streakMesh.current) {
-      for (let i = 0; i < STREAK_COUNT; i += 1) {
-        const s = streaks[i];
-        const fall = flow.current * s.speed;
-        const y = wrapY(s.y - fall);
-        // Whisper of lateral sway in the breeze.
-        const x = s.x + Math.sin(t * 0.6 + s.phase) * s.sway;
-        dummy.position.set(x, y, s.z);
-        dummy.rotation.set(0, 0, tilt);
-        const stretch = 1 + Math.min(0.6, (speedBoost.current - 1) * 0.5);
-        dummy.scale.set(s.width, s.length * stretch, 1);
-        dummy.updateMatrix();
-        streakMesh.current.setMatrixAt(i, dummy.matrix);
-      }
-      streakMesh.current.instanceMatrix.needsUpdate = true;
+    const meta = new Float32Array(count * 3);
+    for (let i = 0; i < count; i += 1) {
+      meta[i * 3] = field.seed[i];
+      meta[i * 3 + 1] = field.speed[i];
+      meta[i * 3 + 2] = field.scale[i];
     }
 
-    if (beadMesh.current) {
-      for (let i = 0; i < BEAD_COUNT; i += 1) {
-        const b = beads[i];
-        const y = wrapY(b.y - beadFlow.current * b.speed);
-        const x = b.x + Math.sin(t * 0.45 + b.phase) * 0.06 + b.drift * t * 0.3 - Math.tan(tilt) * (FIELD_TOP - y) * 0.12;
-        dummy.position.set(x, y, b.z);
-        dummy.rotation.set(0, 0, 0);
-        // Slightly elongated teardrop silhouette.
-        dummy.scale.set(b.radius, b.radius * 1.22, b.radius);
-        dummy.updateMatrix();
-        beadMesh.current.setMatrixAt(i, dummy.matrix);
+    geometry.setAttribute("aRain", new THREE.InstancedBufferAttribute(field.rain, 3));
+    geometry.setAttribute("aStudio", new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3));
+    geometry.setAttribute("aDive", new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3));
+    geometry.setAttribute("aLens", new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3));
+    geometry.setAttribute("aMeta", new THREE.InstancedBufferAttribute(meta, 3));
+    geometry.setAttribute("aTint", new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3));
+    sphere.dispose();
+    return geometry;
+  }, [count, field]);
+
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      sampleLogoTargets("studio", count),
+      sampleLogoTargets("dive", count),
+      sampleLogoTargets("lens", count),
+    ]).then(([studio, dive, lens]) => {
+      if (!alive) return;
+      const studioAttr = geo.getAttribute("aStudio") as THREE.InstancedBufferAttribute;
+      const diveAttr = geo.getAttribute("aDive") as THREE.InstancedBufferAttribute;
+      const lensAttr = geo.getAttribute("aLens") as THREE.InstancedBufferAttribute;
+      const tintAttr = geo.getAttribute("aTint") as THREE.InstancedBufferAttribute;
+      studioAttr.copyArray(studio.positions);
+      diveAttr.copyArray(dive.positions);
+      lensAttr.copyArray(lens.positions);
+      const packed = tintAttr.array as Float32Array;
+      for (let i = 0; i < count; i += 1) {
+        packed[i * 3] = studio.tint[i];
+        packed[i * 3 + 1] = dive.tint[i];
+        packed[i * 3 + 2] = lens.tint[i];
       }
-      beadMesh.current.instanceMatrix.needsUpdate = true;
+      studioAttr.needsUpdate = true;
+      diveAttr.needsUpdate = true;
+      lensAttr.needsUpdate = true;
+      tintAttr.needsUpdate = true;
+    });
+    return () => {
+      alive = false;
+    };
+  }, [count, geo]);
+
+  const smooth = useRef({ studio: 0, dive: 0, lens: 0, rain: 1 });
+  const intro = useRef(0);
+  const flow = useRef(0);
+  const offset = useRef({ x: 2.72, y: 1.08 });
+
+  useFrame(({ clock }, rawDelta) => {
+    const dt = Math.min(0.05, rawDelta);
+    const morphDt = Math.min(0.12, rawDelta);
+    sceneState.splashEnergy = Math.max(0, sceneState.splashEnergy - dt * 1.2);
+    sceneState.velocity *= Math.pow(0.06, dt);
+    intro.current = Math.min(1, intro.current + morphDt * (sceneState.reducedMotion ? 8 : 1.15));
+    flow.current += dt * (sceneState.reducedMotion ? 0.25 : 1) * (1 + sceneState.splashEnergy * 0.45);
+
+    const ease = sceneState.reducedMotion ? 1 : 1 - Math.exp(-morphDt * 5.2);
+    smooth.current.studio = THREE.MathUtils.lerp(
+      smooth.current.studio,
+      sceneState.morphStudio * intro.current,
+      ease,
+    );
+    smooth.current.dive = THREE.MathUtils.lerp(smooth.current.dive, sceneState.morphDive, ease);
+    smooth.current.lens = THREE.MathUtils.lerp(smooth.current.lens, sceneState.morphLens, ease);
+    smooth.current.rain = THREE.MathUtils.lerp(smooth.current.rain, sceneState.morphRain, ease);
+
+    const nextOffset = logoOffset();
+    offset.current.x = THREE.MathUtils.lerp(offset.current.x, nextOffset.x, ease);
+    offset.current.y = THREE.MathUtils.lerp(offset.current.y, nextOffset.y, ease);
+
+    if (!mat.current) return;
+    const uniforms = mat.current.uniforms;
+    uniforms.uTime.value = sceneState.reducedMotion ? 0 : clock.elapsedTime;
+    uniforms.uFlow.value = flow.current;
+    uniforms.uStudio.value = smooth.current.studio;
+    uniforms.uDive.value = smooth.current.dive;
+    uniforms.uLens.value = smooth.current.lens;
+    uniforms.uRain.value = smooth.current.rain;
+    uniforms.uIntro.value = 1;
+    uniforms.uPointer.value.set(sceneState.pointerX, sceneState.pointerY);
+    uniforms.uOffset.value.set(offset.current.x, offset.current.y, 0.55);
+    uniforms.uMobile.value = sceneState.mobile ? 1 : 0;
+    uniforms.uLogoScale.value = sceneState.mobile ? 0.5 : 1;
+  });
+
+  return (
+    <mesh geometry={geo} frustumCulled={false}>
+      <shaderMaterial
+        ref={mat}
+        vertexShader={morphVertex}
+        fragmentShader={morphFragment}
+        uniforms={{
+          uTime: { value: 0 },
+          uFlow: { value: 0 },
+          uStudio: { value: 0 },
+          uDive: { value: 0 },
+          uLens: { value: 0 },
+          uRain: { value: 1 },
+          uIntro: { value: 1 },
+          uPointer: { value: new THREE.Vector2() },
+          uOffset: { value: new THREE.Vector3(2.72, 1.08, 0.55) },
+          uMobile: { value: 0 },
+          uLogoScale: { value: 1 },
+        }}
+        transparent
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+function GlassEmblems() {
+  const studio = useRef<THREE.Group>(null);
+  const dive = useRef<THREE.Group>(null);
+  const lens = useRef<THREE.Group>(null);
+  const studioMat = useRef<THREE.ShaderMaterial>(null);
+  const diveMat = useRef<THREE.ShaderMaterial>(null);
+  const lensMat = useRef<THREE.ShaderMaterial>(null);
+  const dropGeo = useMemo(() => createTeardropGeometry(0.62, 64, 48), []);
+  const diveDrop = useMemo(() => createTeardropGeometry(0.38, 40, 28), []);
+  const lensGeo = useMemo(() => {
+    const shapes = shapesFromSvg(LENS_SVG);
+    const geometry = new THREE.ShapeGeometry(shapes, 24);
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    if (box) {
+      const cx = (box.min.x + box.max.x) * 0.5;
+      const cy = (box.min.y + box.max.y) * 0.5;
+      geometry.translate(-cx, -cy, 0);
+      const size = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) || 1;
+      geometry.scale(1.58 / size, 1.58 / size, 1);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  }, []);
+  const studioMark = useMemo(() => {
+    const shapes = shapesFromSvg(STUDIO_SVG);
+    const geometry = new THREE.ShapeGeometry(shapes, 18);
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    if (box) {
+      const cx = (box.min.x + box.max.x) * 0.5;
+      const cy = (box.min.y + box.max.y) * 0.5;
+      geometry.translate(-cx, -cy, 0);
+      const size = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) || 1;
+      geometry.scale(1.72 / size, 1.72 / size, 1);
+    }
+    return geometry;
+  }, []);
+  const diveMark = useMemo(() => {
+    const shapes = shapesFromSvg(DIVE_SVG);
+    const geometry = new THREE.ShapeGeometry(shapes, 18);
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    if (box) {
+      const cx = (box.min.x + box.max.x) * 0.5;
+      const cy = (box.min.y + box.max.y) * 0.5;
+      geometry.translate(-cx, -cy, 0);
+      const size = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) || 1;
+      geometry.scale(1.58 / size, 1.58 / size, 1);
+    }
+    return geometry;
+  }, []);
+
+  useLayoutEffect(() => {
+    return () => {
+      dropGeo.dispose();
+      diveDrop.dispose();
+      lensGeo.dispose();
+      studioMark.dispose();
+      diveMark.dispose();
+    };
+  }, [dropGeo, diveDrop, lensGeo, studioMark, diveMark]);
+
+  useFrame(({ clock }) => {
+    const t = sceneState.reducedMotion ? 0 : clock.elapsedTime;
+    const rain = sceneState.morphRain;
+    const studioW = sceneState.morphStudio * (1 - rain);
+    const diveW = sceneState.morphDive * (1 - rain);
+    const lensW = sceneState.morphLens * (1 - rain);
+    const offset = logoOffset();
+
+    if (studio.current) {
+      studio.current.visible = studioW > 0.04;
+      studio.current.rotation.y = t * 0.12 + sceneState.pointerX * 0.16;
+      studio.current.position.set(offset.x, offset.y + Math.sin(t * 0.8) * 0.04, 0.55);
+      studio.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
+    }
+    if (dive.current) {
+      dive.current.visible = diveW > 0.04;
+      dive.current.rotation.y = t * 0.1 + sceneState.pointerX * 0.14;
+      dive.current.position.set(offset.x, offset.y + Math.sin(t * 0.7) * 0.04, 0.55);
+      dive.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
+    }
+    if (lens.current) {
+      lens.current.visible = lensW > 0.04;
+      lens.current.rotation.z = t * 0.08;
+      lens.current.rotation.y = sceneState.pointerX * 0.16;
+      lens.current.position.set(offset.x, offset.y + Math.sin(t * 0.75) * 0.04, 0.55);
+      lens.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
+    }
+    if (studioMat.current) {
+      studioMat.current.uniforms.uTime.value = t;
+      studioMat.current.uniforms.uOpacity.value = studioW * 0.38;
+      studioMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
+    }
+    if (diveMat.current) {
+      diveMat.current.uniforms.uTime.value = t;
+      diveMat.current.uniforms.uOpacity.value = diveW * 0.4;
+      diveMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
+    }
+    if (lensMat.current) {
+      lensMat.current.uniforms.uTime.value = t;
+      lensMat.current.uniforms.uOpacity.value = lensW * 0.4;
+      lensMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
   });
 
   return (
     <group>
-      <instancedMesh ref={streakMesh} args={[streakGeo, undefined, STREAK_COUNT]} frustumCulled={false}>
-        <shaderMaterial
-          vertexShader={rainStreakVertex}
-          fragmentShader={rainStreakFragment}
-          transparent
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-      </instancedMesh>
-      <instancedMesh ref={beadMesh} args={[beadGeo, undefined, BEAD_COUNT]} frustumCulled={false}>
-        <shaderMaterial
-          vertexShader={beadVertex}
-          fragmentShader={beadFragment}
-          transparent
-          depthWrite={false}
-        />
-      </instancedMesh>
+      <group ref={studio}>
+        <mesh geometry={studioMark}>
+          <shaderMaterial
+            ref={studioMat}
+            vertexShader={emblemVertex}
+            fragmentShader={emblemFragment}
+            uniforms={{
+              uTime: { value: 0 },
+              uOpacity: { value: 0 },
+              uBreath: { value: 1 },
+              uTint: { value: new THREE.Color("#7ecbff") },
+            }}
+            transparent
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+        <mesh geometry={dropGeo} position={[0, 0, 0.04]} scale={0.92}>
+          <shaderMaterial
+            vertexShader={emblemVertex}
+            fragmentShader={emblemFragment}
+            uniforms={{
+              uTime: { value: 0 },
+              uOpacity: { value: 0.16 },
+              uBreath: { value: 1 },
+              uTint: { value: new THREE.Color("#9ad8ff") },
+            }}
+            transparent
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+      <group ref={dive}>
+        <mesh geometry={diveMark}>
+          <shaderMaterial
+            ref={diveMat}
+            vertexShader={emblemVertex}
+            fragmentShader={emblemFragment}
+            uniforms={{
+              uTime: { value: 0 },
+              uOpacity: { value: 0 },
+              uBreath: { value: 1 },
+              uTint: { value: new THREE.Color("#4d8dff") },
+            }}
+            transparent
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+        <mesh geometry={diveDrop} position={[0, -0.04, 0.05]}>
+          <shaderMaterial
+            vertexShader={emblemVertex}
+            fragmentShader={emblemFragment}
+            uniforms={{
+              uTime: { value: 0 },
+              uOpacity: { value: 0.22 },
+              uBreath: { value: 1 },
+              uTint: { value: new THREE.Color("#d7f1ff") },
+            }}
+            transparent
+            depthWrite={false}
+          />
+        </mesh>
+      </group>
+      <group ref={lens}>
+        <mesh geometry={lensGeo}>
+          <shaderMaterial
+            ref={lensMat}
+            vertexShader={emblemVertex}
+            fragmentShader={emblemFragment}
+            uniforms={{
+              uTime: { value: 0 },
+              uOpacity: { value: 0 },
+              uBreath: { value: 1 },
+              uTint: { value: new THREE.Color("#8fe0d8") },
+            }}
+            transparent
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      </group>
     </group>
   );
 }
 
+function SceneLights() {
+  return (
+    <>
+      <ambientLight intensity={0.22} />
+      <directionalLight position={[4.2, 6.4, 3.2]} intensity={1.35} color="#e8f4ff" />
+      <directionalLight position={[-4.5, 1.8, 2.4]} intensity={0.55} color="#38bdf8" />
+      <pointLight position={[0, 2.4, 3]} intensity={8} distance={14} color="#9ad8ff" />
+    </>
+  );
+}
+
 export function RainWorld() {
+  const [mobile, setMobile] = useState(false);
+  const [dpr, setDpr] = useState<[number, number]>([1, 1.5]);
+
+  useEffect(() => {
+    const update = () => {
+      const isMobile = window.innerWidth < 768;
+      sceneState.mobile = isMobile;
+      setMobile(isMobile);
+      setDpr(isMobile ? [1, 1.2] : [1, 1.5]);
+    };
+    const onPointer = (event: PointerEvent) => {
+      sceneState.pointerX = (event.clientX / window.innerWidth) * 2 - 1;
+      sceneState.pointerY = (event.clientY / window.innerHeight) * 2 - 1;
+    };
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    sceneState.reducedMotion = media.matches;
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("pointermove", onPointer);
+    };
+  }, []);
+
+  const particles = mobile ? 2200 : 4200;
+  const streaks = mobile ? STREAK_COUNT_MOBILE : STREAK_COUNT_DESKTOP;
+
   return (
     <div className="webgl-stage" data-webgl="active" aria-hidden="true">
       <Canvas
-        dpr={[1, 2]}
-        camera={{ position: [0.0, 0.12, 7.25], fov: 38, near: 0.1, far: 60 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+        dpr={dpr}
+        camera={{ position: [0.04, 0.06, 7.7], fov: 38, near: 0.1, far: 60 }}
+        gl={{ antialias: !mobile, alpha: true, powerPreference: "high-performance" }}
+        onCreated={({ gl }) => {
+          gl.setClearColor("#070b12", 1);
+          const canvas = gl.domElement;
+          const onLost = (event: Event) => {
+            event.preventDefault();
+            sceneState.webglReady = false;
+          };
+          canvas.addEventListener("webglcontextlost", onLost, false);
+        }}
       >
         <StudioReady />
         <CameraRig />
+        <SceneLights />
         <SkyBackdrop />
         <CausticFloor />
-        <FineRain />
+        <FineRain count={streaks} />
+        <MorphCloud count={particles} />
+        <GlassEmblems />
       </Canvas>
     </div>
   );
