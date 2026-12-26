@@ -660,7 +660,7 @@ textarea {
 }
 
 .dive-mode-bar button.is-active {
-  background: var(--ink);
+  background: #1764ff;
   color: white;
 }
 
@@ -1794,113 +1794,6 @@ body {
     linear-gradient(180deg, #f7f6f4 0%, #f3f4f6 48%, #eef3f9 100%);
 }
 
-.monolith-stage {
-  --wall-px: 0;
-  --wall-py: 0;
-  --wall-scroll: 0;
-  --wall-fade: 0;
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  background: #ecebe9;
-}
-
-.monolith-frame {
-  position: absolute;
-  inset: -3%;
-  transform:
-    translate3d(
-      calc(var(--wall-px) * -16px),
-      calc(var(--wall-py) * -10px + var(--wall-scroll) * -0.05px),
-      0
-    )
-    scale(calc(1.02 + var(--wall-scroll) * 0.00006));
-  will-change: transform;
-}
-
-.monolith-frame picture,
-.monolith-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.monolith-photo {
-  object-fit: cover;
-  object-position: 50% 50%;
-}
-
-/* Soft alabaster veil behind the centered hero typography for perfect legibility */
-.monolith-veil {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 46% 30% at 50% 24%, rgba(250, 249, 247, 0.78) 0%, rgba(250, 249, 247, 0.5) 45%, rgba(250, 249, 247, 0) 78%);
-}
-
-/* Past the hero the photograph dissolves into the warm alabaster page palette */
-.monolith-scroll-fade {
-  position: absolute;
-  inset: 0;
-  opacity: var(--wall-fade);
-  background:
-    radial-gradient(900px 520px at 90% 80%, rgba(23, 100, 255, 0.06), transparent 62%),
-    linear-gradient(180deg, #f7f6f4 0%, #f4f5f7 50%, #eef3f9 100%);
-}
-
-/* Ultra-subtle sapphire caustic shimmer near the crystal drop (lower right) */
-.monolith-caustic {
-  position: absolute;
-  left: 58%;
-  top: 74%;
-  width: 34%;
-  height: 26%;
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 70% 30%, rgba(64, 140, 255, 0.22), rgba(64, 140, 255, 0.06) 45%, transparent 72%);
-  mix-blend-mode: multiply;
-  filter: blur(10px);
-  transform-origin: 80% 20%;
-  animation: monolith-caustic 9s ease-in-out infinite alternate;
-}
-
-.monolith-glint {
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(150, 200, 255, 0.7) 35%, transparent 70%);
-  box-shadow: 0 0 10px 2px rgba(90, 160, 255, 0.35);
-  opacity: 0;
-  animation: monolith-glint 6.5s ease-in-out infinite;
-}
-
-.monolith-glint-a { left: 80.5%; top: 60%; }
-.monolith-glint-b { left: 77%; top: 72%; width: 5px; height: 5px; animation-delay: -2.2s; }
-.monolith-glint-c { left: 84%; top: 55%; width: 4px; height: 4px; animation-delay: -4.1s; }
-
-@keyframes monolith-caustic {
-  from { opacity: 0.45; transform: rotate(-2deg) scale(1); }
-  to { opacity: 0.9; transform: rotate(2.5deg) scale(1.06); }
-}
-
-@keyframes monolith-glint {
-  0%, 100% { opacity: 0; transform: scale(0.6); }
-  50% { opacity: 0.85; transform: scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .monolith-caustic,
-  .monolith-glint {
-    animation: none;
-  }
-  .monolith-glint { opacity: 0.5; }
-}
-
 /* v6 hero tuning: quiet the embossed letters directly behind the lead + CTAs, keep them visible at the sides */
 .hero-header {
   position: relative;
@@ -1927,64 +1820,310 @@ body {
 }
 
 @media (max-width: 760px) {
-  /* Portrait screens: frame the wall so the embossed RAINY stays readable and the sapphire drop enters from the lower right */
-  .monolith-photo {
-    object-position: 64% 30%;
-  }
-  .monolith-veil {
-    background:
-      radial-gradient(ellipse 80% 26% at 50% 22%, rgba(250, 249, 247, 0.8) 0%, rgba(250, 249, 247, 0.5) 50%, rgba(250, 249, 247, 0) 80%);
-  }
-}
-
-@media (max-width: 760px) {
-  .monolith-frame picture {
-    inset: auto;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
-  .monolith-photo {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 50%;
-  }
-  .monolith-stage {
-    background: linear-gradient(180deg, #ecebe9 0%, #f1f1f0 40%, #f3f4f6 100%);
-  }
-  .monolith-frame::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(100vw * 9 / 16 - 90px);
-    height: 120px;
-    background: linear-gradient(180deg, rgba(241, 241, 240, 0), #f1f1f0 85%);
-  }
-  .monolith-caustic { top: 16%; }
-  .monolith-glint-a { top: 13%; }
-  .monolith-glint-b { top: 16%; }
-  .monolith-glint-c { top: 12%; }
-}
-
-@media (max-width: 760px) {
-  /* Drop the wall just below the floating nav so the sapphire drop is not hidden behind it */
-  .monolith-frame picture {
-    top: 92px;
-  }
-  .monolith-frame::after {
-    top: calc(92px + 100vw * 9 / 16 - 80px);
-  }
-  .monolith-veil {
-    background:
-      radial-gradient(ellipse 70% 22% at 42% 30%, rgba(250, 249, 247, 0.62) 0%, rgba(250, 249, 247, 0.32) 50%, rgba(250, 249, 247, 0) 80%);
-  }
   .hero-header::before {
     background: radial-gradient(ellipse at center, rgba(248, 247, 245, 0.42) 0%, rgba(248, 247, 245, 0.22) 45%, rgba(248, 247, 245, 0) 72%);
+  }
+}
+
+/* ===== v7: storm-glass WebGL studio — raindrops coalesce into brand marks ===== */
+:root {
+  --ink: #eef4fb;
+  --ink-soft: #b7c6d8;
+  --hairline: rgba(186, 214, 236, 0.16);
+  --storm: #070b12;
+  --glass: rgba(10, 18, 32, 0.62);
+}
+
+body {
+  color: #eef4fb;
+  background: #070b12;
+}
+
+::selection {
+  background: rgba(56, 189, 248, 0.28);
+  color: #f8fbff;
+}
+
+.site-canvas {
+  background: transparent;
+}
+
+.webgl-fallback {
+  background:
+    radial-gradient(ellipse 70% 50% at 30% 20%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 30%, rgba(23, 100, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, #070b12, #0c1624);
+}
+
+.logo-wordmark {
+  color: #eef4fb;
+}
+
+.hero-index,
+.hero-eyebrow-pill {
+  color: #7dd3fc;
+}
+
+.hero-title,
+.editorial-title,
+.display {
+  color: #f4f8fc;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+}
+
+.hero-lead,
+.product-stage-copy p,
+.product-stage-copy li,
+.business-stage p,
+.pricing-note,
+.download-note,
+.editorial-row p,
+.download-tagline,
+.stage-download-note,
+.footer-grid p {
+  color: #b7c6d8;
+}
+
+.hero-lead {
+  text-shadow: 0 1px 18px rgba(7, 11, 18, 0.7);
+}
+
+.hero-header::before {
+  background: radial-gradient(ellipse at center, rgba(7, 11, 18, 0.55) 0%, rgba(7, 11, 18, 0.22) 48%, rgba(7, 11, 18, 0) 74%);
+}
+
+.hero-eyebrow-pill,
+.nav-pill,
+.mobile-nav,
+.copy-plate,
+.download-card,
+.upcoming-card,
+.dive-showcase,
+.dive-mode-bar,
+.lens-peek {
+  border-color: rgba(186, 214, 236, 0.16);
+  background: linear-gradient(180deg, rgba(8, 14, 26, 0.88), rgba(7, 12, 22, 0.78));
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #eef4fb;
+}
+
+.nav-link {
+  color: rgba(238, 244, 251, 0.78);
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.nav-burger {
+  border-color: rgba(186, 214, 236, 0.2);
+  background: rgba(12, 22, 38, 0.7);
+}
+
+.nav-burger span span,
+.nav-burger .bg-ink {
+  background: #eef4fb;
+}
+
+.btn-ink {
+  background: linear-gradient(180deg, #1d6dff, #0b57ea);
+  color: white;
+  box-shadow: 0 14px 32px rgba(23, 100, 255, 0.28);
+}
+
+.btn-ink:hover {
+  background: linear-gradient(180deg, #3b82ff, #1764ff);
+}
+
+.btn-ghost {
+  border-color: rgba(186, 214, 236, 0.2);
+  background: rgba(12, 22, 38, 0.45);
+  color: #eef4fb;
+}
+
+.btn-light {
+  background: #eef4fb;
+  color: #0b1220;
+}
+
+.editorial-row h3,
+.download-card h3,
+.upcoming-card h3 {
+  color: #f4f8fc;
+}
+
+.editorial-row span,
+.price-index {
+  color: #7dd3fc;
+}
+
+.download-pill,
+.price-badge,
+.upcoming-status span,
+.download-safe {
+  color: #9fb3c9;
+}
+
+.download-list li,
+.upcoming-card li,
+.price-summary {
+  color: #c5d4e4;
+}
+
+.upcoming-card.is-featured {
+  background: linear-gradient(160deg, rgba(12, 36, 78, 0.92), rgba(8, 22, 48, 0.9));
+  border-color: rgba(125, 211, 252, 0.28);
+}
+
+.footer-rule {
+  background: rgba(186, 214, 236, 0.16);
+}
+
+.footer-links a {
+  color: #d5e4f2;
+}
+
+.modal-panel {
+  background: linear-gradient(180deg, rgba(12, 22, 38, 0.94), rgba(8, 14, 26, 0.92));
+  border: 1px solid rgba(186, 214, 236, 0.16);
+  color: #eef4fb;
+}
+
+.modal-close,
+.bank-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: #eef4fb;
+}
+
+.modal-label input {
+  border-color: rgba(186, 214, 236, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef4fb;
+}
+
+.license-sheet {
+  padding: 32px;
+  border-radius: 28px;
+  border: 1px solid rgba(186, 214, 236, 0.16);
+  background: linear-gradient(180deg, rgba(8, 14, 26, 0.94), rgba(7, 12, 22, 0.9));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  color: #eef4fb;
+}
+
+.license-sheet .text-ink-soft,
+.license-sheet p,
+.license-sheet li {
+  color: #c5d4e4;
+}
+
+.site-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.site-hud-rail {
+  position: absolute;
+  left: 28px;
+  bottom: 72px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(186, 214, 236, 0.72);
+}
+
+.site-hud-kicker {
+  color: rgba(125, 211, 252, 0.7);
+}
+
+.site-hud-progress {
+  position: absolute;
+  right: 18px;
+  top: 18%;
+  width: 2px;
+  height: 64%;
+  background: rgba(186, 214, 236, 0.12);
+}
+
+.site-hud-progress span {
+  display: block;
+  width: 100%;
+  height: calc(var(--hud-scroll, 0) * 100%);
+  background: linear-gradient(180deg, #7dd3fc, #1764ff);
+}
+
+.hero-stage {
+  min-height: calc(100vh - 88px);
+  padding-top: 28px;
+  padding-bottom: 56px;
+}
+
+.dive-mode-bar button {
+  color: #c5d4e4;
+}
+
+.dive-mode-bar button.is-active {
+  background: #1764ff;
+  color: #fff;
+}
+
+.hero-face-wrap,
+.hero-face-shell,
+.hero-face-inner,
+.lens-fit,
+.lens-mini-fit,
+.product-stage-window {
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  .hero-stage,
+  .product-stage,
+  .editorial-band,
+  .download-stage,
+  .pricing-stage {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .lens-panel,
+  .lens-mini,
+  .lens-fit,
+  .lens-mini-fit {
+    max-width: 100%;
+  }
+}
+
+.hero-faces-stage {
+  margin-top: 42px;
+}
+
+@media (min-width: 980px) {
+  .site-hud-rail {
+    display: flex;
+  }
+}
+
+@media (min-width: 1100px) {
+  #rainydive.product-stage {
+    padding-left: 132px;
+  }
+
+  #rainy-lens.product-stage {
+    padding-right: 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-hud-progress span {
+    transition: none;
   }
 }
