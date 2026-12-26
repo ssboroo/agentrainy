@@ -71,8 +71,12 @@ export function RainyDiveMainCard({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        const input = inputRef.current;
+        if (!input || event.defaultPrevented) return;
+        const bounds = input.getBoundingClientRect();
+        if (bounds.bottom < 0 || bounds.top > window.innerHeight) return;
         event.preventDefault();
-        inputRef.current?.focus();
+        input.focus();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -173,7 +177,7 @@ export function RainyDiveMainCard({
             <Mic className="h-4 w-4 stroke-[2.2]" />
           </div>
           <DiveWaveform
-            active={state.listening || (!state.emergency_stopped && !state.pending_approval)}
+            active={state.listening && !state.emergency_stopped && !state.pending_approval}
             bars={state.bars}
           />
           <h1 className="text-[22px] font-semibold tracking-tight text-[#111827]">{headline}</h1>
@@ -203,7 +207,7 @@ export function RainyDiveMainCard({
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[#111827]">{state.pending_approval.title_mn}</div>
-              <div className="text-[11px] leading-snug text-[#4B5563]">{state.pending_approval.detail_mn}</div>
+              <div className="break-all text-[11px] leading-snug text-[#4B5563]">{state.pending_approval.detail_mn}</div>
             </div>
           </div>
           <div className="flex items-center justify-end gap-1.5">
@@ -244,7 +248,7 @@ export function RainyDiveMainCard({
           ref={inputRef}
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          disabled={busy}
+          disabled={busy || state.emergency_stopped || !!state.pending_approval}
           placeholder={chatMode ? "RAINY-д бичих эсвэл ярих…" : "Тооны машинаа нээ"}
           aria-label="RAINYDIVE команд"
           className="h-11 w-full rounded-2xl border border-[#111827]/[0.09] bg-white/80 px-4 text-center text-[13.5px] text-[#111827] placeholder:text-[#8E8E93] focus:border-[#1764FF]/50 focus:bg-white focus:ring-4 focus:ring-[#1764FF]/10 focus:outline-none"

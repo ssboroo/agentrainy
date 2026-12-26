@@ -1,9 +1,9 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { RainyLensApp } from "@/components/rainylens/lens-app";
+import { RainyLensApp, type LensDemo } from "@/components/rainylens/lens-app";
 
-export function RainyLensDemo() {
+export function RainyLensDemo({ demo }: { demo: LensDemo }) {
   return (
     <section id="rainy-lens" className="product-stage product-stage-lens relative z-10">
       <div className="product-stage-copy copy-plate h-full">
@@ -26,7 +26,7 @@ export function RainyLensDemo() {
         </div>
       </div>
       <div className="product-stage-window">
-        <RainyLensApp />
+        <RainyLensApp demo={demo} />
       </div>
     </section>
   );

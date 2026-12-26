@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { cachedMaxScroll, invalidateSceneLayout, sceneState, syncSceneFromDom } from "@/lib/scene-state";
+import { GlassWaves } from "./glass-waves";
 import { glassFragment, glassVertex } from "./shaders";
 
 const CAMERA_KEYS = [
@@ -248,14 +249,15 @@ function MicroDroplets({ count }: { count: number }) {
     });
   }, [count]);
 
-  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const transform = useRef(new THREE.Object3D());
   const flow = useRef(0);
   const smooth = useRef({ studio: 1, dive: 0, lens: 0, rain: 0 });
   const offset = useRef({ x: 3.02, y: 1.08 });
   const uniforms = useMemo(() => glassUniforms("#dbeafe", "#2563EB", 0.55, 0.9, 0), []);
 
-  useFrame(({ clock }, rawDelta) => {
+  useFrame(({ clock, viewport }, rawDelta) => {
     const dt = Math.min(0.05, rawDelta);
+    const dummy = transform.current;
     const ease = sceneState.reducedMotion ? 1 : 1 - Math.exp(-dt * 4.6);
     const weights = formedWeight();
     smooth.current.studio = THREE.MathUtils.lerp(smooth.current.studio, weights.studio, ease);
@@ -288,7 +290,18 @@ function MicroDroplets({ count }: { count: number }) {
         THREE.MathUtils.lerp(drop.rainZ, orbitZ, morph),
       );
       const bead = THREE.MathUtils.lerp(drop.scale * 1.08, drop.scale * 0.96, morph);
+      // Keep the headline clear while the droplets drift along both margins.
+      const hero = smooth.current.studio;
+      if (hero > 0) {
+        const side = i % 2 ? -1 : 1;
+        const x = side * (.31 + seeded(i, 18) * .15) + .018 * Math.sin(orbitAngle);
+        const y = (.42 - seeded(i, 19) * .82) + .032 * Math.sin(orbitAngle * 1.3);
+        dummy.position.x = THREE.MathUtils.lerp(dummy.position.x, viewport.width * x, hero);
+        dummy.position.y = THREE.MathUtils.lerp(dummy.position.y, viewport.height * y, hero);
+        dummy.position.z *= 1 - hero;
+      }
       dummy.scale.set(bead, bead * THREE.MathUtils.lerp(1.32, 1.04, morph), bead);
+      dummy.scale.multiplyScalar(THREE.MathUtils.lerp(1, i < (sceneState.mobile ? 6 : 14) ? 1.24 : .001, hero));
       dummy.rotation.set(0.16, orbitAngle, 0.08);
       dummy.updateMatrix();
       mesh.current.setMatrixAt(i, dummy.matrix);
@@ -299,7 +312,7 @@ function MicroDroplets({ count }: { count: number }) {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      <sphereGeometry args={[1, 8, 6]} />
+      <sphereGeometry args={[1, 16, 12]} />
       <shaderMaterial
         ref={mat}
         vertexShader={glassVertex}
@@ -313,10 +326,8 @@ function MicroDroplets({ count }: { count: number }) {
 }
 
 function GlassEmblems() {
-  const studio = useRef<THREE.Group>(null);
   const dive = useRef<THREE.Group>(null);
   const lens = useRef<THREE.Group>(null);
-  const dropGeo = useMemo(() => createTeardropGeometry(0.92, 40, 32), []);
   const diveGeo = useMemo(() => {
     const ring = new THREE.TorusGeometry(0.98, 0.155, 20, 36);
     const drop = createTeardropGeometry(0.52, 32, 24);
@@ -353,11 +364,10 @@ function GlassEmblems() {
 
   useLayoutEffect(() => {
     return () => {
-      dropGeo.dispose();
       diveGeo.dispose();
       lensGeo.dispose();
     };
-  }, [dropGeo, diveGeo, lensGeo]);
+  }, [diveGeo, lensGeo]);
 
   useFrame(({ clock }) => {
     const t = sceneState.reducedMotion ? 0 : clock.elapsedTime;
@@ -365,13 +375,6 @@ function GlassEmblems() {
     const offset = logoOffset();
     const scale = logoScale();
 
-    if (studio.current) {
-      studio.current.visible = weights.studio > 0.04;
-      studio.current.rotation.y = t * 0.16 + sceneState.pointerX * 0.16;
-      studio.current.rotation.z = Math.sin(t * 0.32) * 0.035;
-      studio.current.position.set(offset.x, offset.y + Math.sin(t * 0.8) * 0.045, 0.64);
-      studio.current.scale.setScalar(scale);
-    }
     if (dive.current) {
       dive.current.visible = weights.dive > 0.04;
       dive.current.rotation.y = t * 0.12 + sceneState.pointerX * 0.12;
@@ -390,11 +393,6 @@ function GlassEmblems() {
 
   return (
     <group>
-      <group ref={studio}>
-        <mesh geometry={dropGeo}>
-          <LiquidGlass tint="#eef6ff" thickness={1.45} attenuation="#2563EB" />
-        </mesh>
-      </group>
       <group ref={dive}>
         <mesh geometry={diveGeo}>
           <LiquidGlass tint="#eef6ff" thickness={0.95} attenuation="#1D4ED8" />
@@ -487,6 +485,7 @@ export function RainWorld() {
         <SceneSync />
         <DemandInvalidator active={demand && !paused} />
         <CameraRig />
+        <GlassWaves />
         <MicroDroplets count={droplets} />
         <GlassEmblems />
       </Canvas>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { FitBox } from "@/components/fit-box";
 import { RainyDiveMainCard, type DiveCardState, type DivePending } from "./main-card";
 import { RainyDivePill } from "./pill";
@@ -36,16 +36,16 @@ function replyFor(command: string) {
   return `Офлайн команд гүйцэтгэлээ: «${command.trim()}»`;
 }
 
-export function RainyDiveApp() {
+export function useDiveDemo() {
   const [windowMode, setWindowMode] = useState<WindowMode>("card");
-  const [lastResult, setLastResult] = useState<string | null>(null);
+  const [lastResult, setLastResult] = useState<string | null>("Тооны машинаа нээ · 4 мс (Офлайн)");
   const [state, setState] = useState<DiveCardState>({
     mode: "offline",
-    listening: false,
+    listening: true,
     emergency_stopped: false,
     agent_state: "ready",
     pending_approval: null,
-    bars: Array(24).fill(0),
+    bars: LIVE_BARS,
   });
 
   useEffect(() => {
@@ -88,6 +88,78 @@ export function RainyDiveApp() {
     });
   };
 
+  const card: ComponentProps<typeof RainyDiveMainCard> = {
+    state,
+    lastResult,
+    onDismissResult: () => setLastResult(null),
+    onMinimizeToPill: () => setWindowMode("pill"),
+    onOpenSettings: () => setWindowMode("settings"),
+    onToggleMode: () =>
+      setState((prev) => ({
+        ...prev,
+        mode: prev.mode === "offline" ? "cloud_agent" : "offline",
+      })),
+    onToggleListen: toggleListen,
+    onRunCommand: async (command) => {
+      if (state.emergency_stopped) {
+        setLastResult("Яаралтай зогсоолт идэвхтэй байна. Эхлээд «Сэргээх» товчийг дарна уу.");
+        return;
+      }
+      if (isRisky(command)) {
+        setLastResult(null);
+        const pending: DivePending = {
+          id: "apr-demo",
+          title_mn: command.toLowerCase().includes("устга")
+            ? "Файл эсвэл өгөгдөл устгах үйлдэл"
+            : "Эрсдэлтэй системийн үйлдэл",
+          detail_mn: `Эрсдэлтэй үйлдэл илэрлээ: «${command.trim()}». Зөвшөөрөх үү?`,
+        };
+        setState((prev) => ({
+          ...prev,
+          agent_state: "awaiting_approval",
+          pending_approval: pending,
+        }));
+        return;
+      }
+      setLastResult(replyFor(command));
+      setState((prev) => ({ ...prev, agent_state: "completed", pending_approval: null }));
+    },
+    onApprove: async () => {
+      const title = state.pending_approval?.title_mn ?? "Зөвшөөрсөн үйлдэл";
+      setState((prev) => ({ ...prev, pending_approval: null, agent_state: "completed" }));
+      setLastResult(`Хэрэглэгчийн зөвшөөрлөөр гүйцэтгэлээ: ${title}`);
+    },
+    onCancelApproval: async () => {
+      const title = state.pending_approval?.title_mn ?? "Идэвхтэй үйлдэл";
+      setState((prev) => ({ ...prev, pending_approval: null, agent_state: "cancelled" }));
+      setLastResult(`Хэрэглэгч цуцаллаа: ${title}`);
+    },
+    onEmergencyStop: async () => {
+      setState((prev) => ({
+        ...prev,
+        emergency_stopped: true,
+        listening: false,
+        pending_approval: null,
+        agent_state: "cancelled",
+        bars: Array(24).fill(0),
+      }));
+    },
+    onResetStop: async () => {
+      setState((prev) => ({
+        ...prev,
+        emergency_stopped: false,
+        agent_state: "ready",
+      }));
+    },
+  };
+  return { card, windowMode, setWindowMode };
+}
+
+export type DiveDemo = ReturnType<typeof useDiveDemo>;
+
+export function RainyDiveApp({ demo }: { demo: DiveDemo }) {
+  const { card, windowMode, setWindowMode } = demo;
+  const { state, onToggleListen: toggleListen } = card;
   return (
     <div
       className={`dive-stage ${windowMode === "settings" ? "dive-stage-settings" : ""}`}
@@ -111,70 +183,7 @@ export function RainyDiveApp() {
         {windowMode === "card" ? (
           <div className="dive-card-holder">
             <FitBox width={436} className="mx-auto">
-            <RainyDiveMainCard
-              state={state}
-              lastResult={lastResult}
-              onDismissResult={() => setLastResult(null)}
-              onMinimizeToPill={() => setWindowMode("pill")}
-              onOpenSettings={() => setWindowMode("settings")}
-              onToggleMode={() =>
-                setState((prev) => ({
-                  ...prev,
-                  mode: prev.mode === "offline" ? "cloud_agent" : "offline",
-                }))
-              }
-              onToggleListen={toggleListen}
-              onRunCommand={async (command) => {
-                if (state.emergency_stopped) {
-                  setLastResult("Яаралтай зогсоолт идэвхтэй байна. Эхлээд «Сэргээх» товчийг дарна уу.");
-                  return;
-                }
-                if (isRisky(command)) {
-                  const pending: DivePending = {
-                    id: "apr-demo",
-                    title_mn: command.toLowerCase().includes("устга")
-                      ? "Файл эсвэл өгөгдөл устгах үйлдэл"
-                      : "Эрсдэлтэй системийн үйлдэл",
-                    detail_mn: `Эрсдэлтэй үйлдэл илэрлээ: «${command.trim()}». Зөвшөөрөх үү?`,
-                  };
-                  setState((prev) => ({
-                    ...prev,
-                    agent_state: "awaiting_approval",
-                    pending_approval: pending,
-                  }));
-                  return;
-                }
-                setLastResult(replyFor(command));
-                setState((prev) => ({ ...prev, agent_state: "completed", pending_approval: null }));
-              }}
-              onApprove={async () => {
-                const title = state.pending_approval?.title_mn ?? "Зөвшөөрсөн үйлдэл";
-                setState((prev) => ({ ...prev, pending_approval: null, agent_state: "completed" }));
-                setLastResult(`Хэрэглэгчийн зөвшөөрлөөр гүйцэтгэлээ: ${title}`);
-              }}
-              onCancelApproval={async () => {
-                const title = state.pending_approval?.title_mn ?? "Идэвхтэй үйлдэл";
-                setState((prev) => ({ ...prev, pending_approval: null, agent_state: "cancelled" }));
-                setLastResult(`Хэрэглэгч цуцаллаа: ${title}`);
-              }}
-              onEmergencyStop={async () => {
-                setState((prev) => ({
-                  ...prev,
-                  emergency_stopped: true,
-                  listening: false,
-                  pending_approval: null,
-                  agent_state: "cancelled",
-                  bars: Array(24).fill(0),
-                }));
-              }}
-              onResetStop={async () => {
-                setState((prev) => ({
-                  ...prev,
-                  emergency_stopped: false,
-                  agent_state: "ready",
-                }));
-              }}
-            />
+              <RainyDiveMainCard {...card} />
             </FitBox>
           </div>
         ) : null}
@@ -184,23 +193,8 @@ export function RainyDiveApp() {
             <RainyDiveSettingsWindow
               emergencyStopped={state.emergency_stopped}
               onCollapse={() => setWindowMode("card")}
-              onEmergencyStop={() =>
-                setState((prev) => ({
-                  ...prev,
-                  emergency_stopped: true,
-                  listening: false,
-                  pending_approval: null,
-                  agent_state: "cancelled",
-                  bars: Array(24).fill(0),
-                }))
-              }
-              onResetStop={() =>
-                setState((prev) => ({
-                  ...prev,
-                  emergency_stopped: false,
-                  agent_state: "ready",
-                }))
-              }
+              onEmergencyStop={card.onEmergencyStop}
+              onResetStop={card.onResetStop}
             />
           </FitBox>
         ) : null}

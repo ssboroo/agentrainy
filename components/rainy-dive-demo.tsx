@@ -1,9 +1,9 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { RainyDiveApp } from "@/components/rainydive/dive-app";
+import { RainyDiveApp, type DiveDemo } from "@/components/rainydive/dive-app";
 
-export function RainyDiveDemo() {
+export function RainyDiveDemo({ demo }: { demo: DiveDemo }) {
   return (
     <section id="rainydive" className="product-stage relative z-10">
       <div className="product-stage-copy copy-plate h-full">
@@ -28,7 +28,7 @@ export function RainyDiveDemo() {
       </div>
       <div className="product-stage-window">
         <div className="dive-showcase">
-          <RainyDiveApp />
+          <RainyDiveApp demo={demo} />
         </div>
       </div>
     </section>
