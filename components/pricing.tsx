@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useCheckout } from "./checkout-provider";
+import { PERIODS, formatMnt, getPlan } from "@/lib/pricing";
 import Link from "next/link";
 import { Clock, Download, Mail, Phone } from "lucide-react";
 import { scrollToId } from "@/lib/lenis-store";
@@ -39,17 +42,23 @@ const UPCOMING_PLANS = [
 ];
 
 export function Pricing() {
+  const { periodId, setPeriodId, openCheckout } = useCheckout();
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    fetch("/api/qpay/invoice", { cache: "no-store" })
+      .then(res => res.json()).then(data => setEnabled(data.enabled === true)).catch(() => {});
+  }, []);
   return (
     <section id="pricing" className="pricing-stage relative z-10">
       <div className="pricing-head copy-plate">
         <div>
-          <p className="hero-index">06 — ҮНЭ · УДАХГҮЙ</p>
-          <h2 className="display editorial-title">Үнэ · Удахгүй</h2>
+          <p className="hero-index">06 — ЛИЦЕНЗ</p>
+          <h2 className="display editorial-title">Үнэ ба хугацаа</h2>
         </div>
         <div className="pricing-coming-note">
           <p className="pricing-note">
-            Төлбөрийн багцууд болон албан ёсны үнийн мэдээлэл удахгүй нээгдэнэ. Тэр болтол хоёр
-            программыг хоёуланг нь 3 хоног үнэгүй татаж туршаарай.
+            {enabled ? "QPay төлбөр баталгаажмагц лицензийн түлхүүр энэ цонхонд гарна." :
+              "Онлайн төлбөр түр хаалттай. Хоёр программыг 3 хоног үнэгүй туршаарай."}
           </p>
           <Link
             href="/#download"
@@ -66,8 +75,15 @@ export function Pricing() {
         </div>
       </div>
 
+      <div className="my-6 flex justify-center gap-2">
+        {PERIODS.map(p => <button type="button" key={p.id} aria-pressed={periodId === p.id}
+          className={periodId === p.id ? "btn-ink" : "btn-ghost"}
+          onClick={() => setPeriodId(p.id)}>{p.label}</button>)}
+      </div>
       <div className="upcoming-grid">
-        {UPCOMING_PLANS.map((plan, index) => (
+        {UPCOMING_PLANS.map((plan, index) => {
+          const id = index === 0 ? "lens" : index === 1 ? "dive" : null;
+          return (
           <article
             key={plan.name}
             className={`upcoming-card h-full ${plan.highlighted ? "is-featured" : ""}`}
@@ -76,7 +92,7 @@ export function Pricing() {
               <span className="price-index">{String(index + 1).padStart(2, "0")}</span>
               <span className="upcoming-pill">
                 <Clock className="h-3.5 w-3.5" />
-                <span>Удахгүй</span>
+                <span>{id ? getPlan(id).badge : "Удахгүй"}</span>
               </span>
             </div>
             <p className="price-badge">{plan.badge}</p>
@@ -89,10 +105,13 @@ export function Pricing() {
             </ul>
             <div className="upcoming-status">
               <span>Үнийн мэдээлэл</span>
-              <strong>Удахгүй</strong>
+              <strong>{id ? formatMnt(getPlan(id).prices[periodId]) : "Удахгүй"}</strong>
             </div>
+            {id && enabled && <button className="btn-ink mt-4 w-full" onClick={() => openCheckout(id)}>
+              QPay-аар төлөх
+            </button>}
           </article>
-        ))}
+        );})}
       </div>
     </section>
   );

@@ -1,7 +1,9 @@
+import { Diagnostics } from "./diagnostics";
+import { orders } from "@/lib/qpay";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { RainyLogo } from "@/components/logo";
-import { issuerReady } from "@/lib/license-admin";
+import { issuerConfig } from "@/lib/license-admin";
 import { LicenseForm } from "./license-form";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +28,9 @@ export default function AdminPage() {
         <section className="rounded-3xl border border-white bg-white/90 p-6 shadow-xl shadow-blue-900/10 sm:p-9">
           <p className="text-xs font-bold tracking-widest text-blue-700">RAINY STUDIO · АДМИН</p>
           <h1 className="mt-3 mb-6 text-3xl font-extrabold">Лиценз үүсгэх</h1>
-          <LicenseForm enabled={issuerReady()} />
+          <LicenseForm enabled={Boolean(issuerConfig())} />
+          {issuerConfig()?.native && <Diagnostics />}
+          <p className="mt-5 text-sm text-slate-600">QPay · {orders() ? "Тохиргоо бүртгэгдсэн" : "Онлайн төлбөр түр хаалттай"}</p>
         </section>
       </div>
     </main>

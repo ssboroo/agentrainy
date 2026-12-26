@@ -1,3 +1,4 @@
+import { verifyIssuance } from "@/lib/license-check";
 import { authorized, issuerConfig, licenseDays } from "@/lib/license-admin";
 import { isPeriodId } from "@/lib/pricing";
 
@@ -30,6 +31,10 @@ export async function POST(request: Request) {
     return reply({ error: "Админ нууц үг буруу байна." }, 401);
   }
   attempts.delete(ip);
+  if (config.native && data?.action === "diagnose") {
+    const checks = await Promise.all(["rainy-lens", "rainydive"].map(product => verifyIssuance(config.key, product)));
+    return reply({ checks }, checks.every(item => item.success) ? 200 : 502);
+  }
   const name = typeof data?.customer_name === "string" ? data.customer_name.trim() : "";
   if (!name || name.length > 100 || !["rainydive", "rainy-lens"].includes(data.product) ||
       !isPeriodId(data.plan) || typeof data.request_id !== "string" || !/^[a-f0-9-]{36}$/i.test(data.request_id)) {
@@ -44,7 +49,7 @@ export async function POST(request: Request) {
   }
   try {
     const res = await fetch(config.url, {
-      method: "POST", redirect: "error", cache: "no-store",
+      method: "POST", redirect: "manual", cache: "no-store",
       signal: AbortSignal.timeout(12000), headers,
       body: JSON.stringify(config.native ? {
         ...payload, days: licenseDays(data.plan), max_devices: 1,

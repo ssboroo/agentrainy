@@ -43,22 +43,22 @@ export const PLANS: Plan[] = [
   {
     id: "dive",
     name: "RAINYDIVE",
-    badge: "Урьдчилсан захиалга",
+    badge: "Бэлэн",
     summary: "Офлайн монгол дуут агент.",
     features: [
-      "Урьдчилсан захиалга",
+      "Бэлэн",
       "«Рэйни» сэрээх үг",
       "whisper.cpp офлайн танилт",
       "5 үе шаттай агент",
     ],
     prices: { "1m": 39000, "6m": 199000, "1y": 349000 },
-    fulfillment: "preorder",
+    fulfillment: "download",
   },
   {
     id: "bundle",
     name: "RAINY Bundle",
     badge: "Хоёулаа · Шилдэг сонголт",
-    summary: "LENS шууд, DIVE урьдчилсан захиалга.",
+    summary: "Хоёр программын багц.",
     features: [
       "RAINY LENS + RAINYDIVE",
       "Нэг лиценз багц",

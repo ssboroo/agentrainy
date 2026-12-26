@@ -1,6 +1,6 @@
 # RAINY STUDIO · agent.rainy.studio
 
-Mongolian product storefront for **RAINYDIVE v2.1.0** and **RAINY LENS v1.0.0**.
+Mongolian product storefront for **RAINYDIVE v2.4.0** and **RAINY LENS v1.2.0**.
 
 ## Stack
 
@@ -50,26 +50,35 @@ npm run cf:deploy    # build + deploy (same as `npm run deploy`)
 
 In the Cloudflare dashboard open the `agent-rainy-studio` Worker → **Settings → Domains & Routes → Add → Custom domain** and enter `agent.rainy.studio` (the `rainy.studio` zone must be on the same Cloudflare account).
 
-### QPay environment variables
+### QPay and license delivery
 
-Demo checkout works with no merchant credentials. For live QPay, add these as Worker secrets/variables (**Settings → Variables and Secrets**, or `npx wrangler secret put <NAME>`), and for local dev in `.env.local` (see `.env.example`):
+Set Worker secrets QPAY_USERNAME, QPAY_PASSWORD and QPAY_INVOICE_CODE
+for the approved merchant on agent-rainy-studio. The license service uses
+the existing ADMIN_API_KEY. QPAY_CALLBACK_URL defaults to
+https://agent.rainy.studio/api/qpay/webhook. Keep credentials out of git.
+Deploy worker.mjs with the ORDERS binding and the checkout-v1 migration.
+When required settings are missing checkout stays disabled.
 
-- `QPAY_USERNAME`
-- `QPAY_PASSWORD`
-- `QPAY_INVOICE_CODE`
-- `QPAY_CALLBACK_URL` (e.g. `https://agent.rainy.studio/api/qpay/webhook`)
+Only the individual Lens and Dive plans are sold through this workflow.
+The server selects the price. The webhook and browser both trigger a server
+check of the stored QPay invoice. Only matching PAID/MNT transactions are
+eligible. Each order is serialized and persisted in a Durable Object.
+The browser retains its receipt in session storage for the current tab.
+The key appears in checkout. No email delivery is configured.
 
-API routes:
+An interrupted issuance is reconciled against the issuer's latest 200 records
+using QPay/<order UUID> in notes. Never manually issue a replacement before
+checking payment and the license database. An unresolved order requires
+operator review. Automatic background checks run for 24 hours. Callbacks
+and manual checks still work afterwards.
 
-- `POST /api/qpay/invoice`
-- `POST /api/qpay/check`
-- `GET|POST /api/qpay/webhook`
+Run the isolated payment tests with simulated upstream services:
 
-> Note: `cacheComponents` / `partialPrefetching` are disabled in `next.config.ts` because Cache Components currently hang page rendering on the Cloudflare Workers runtime.
-
-## QPay
-
-Demo checkout works with no merchant credentials. To use live QPay, copy `.env.example` to `.env.local` and set the variables listed above.
+```bash
+npm run cf:build
+npx wrangler deploy --dry-run --outdir .wrangler/test
+node tests/payment.mjs
+```
 
 ## License notices
 
@@ -106,4 +115,4 @@ endpoint is not an issuance endpoint.
 - Only return a 2xx response with `{"ok":true,"license_key":"RAINY-XXXX-XXXX-XXXX"}`
   after registration. Test activation using a staging issuer and client first.
 - When unconfigured the page disables submission and the API returns 503.
-  No local license is synthesized. This route does not modify QPay checkout.
+  No local license is synthesized. The admin self-check issues one short-lived test record per product, verifies signed activation and removes only the tagged test records.
