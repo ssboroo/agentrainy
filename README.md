@@ -74,3 +74,30 @@ Demo checkout works with no merchant credentials. To use live QPay, copy `.env.e
 ## License notices
 
 RAINY LENS Apache-2.0 notices: `/license-notices`.
+
+## License administration at /admin
+
+The storefront supports two deployment options. Configure the Cloudflare Worker
+`agent-rainy-studio` and deploy the settings to production.
+
+1. To use the existing protected dashboard, set `LICENSE_ADMIN_URL` to its
+   full HTTPS URL. This takes precedence. Use a trusted dashboard with its own
+   access control. Never include credentials or a URL that redirects back here.
+2. For the embedded form, configure `LICENSE_ISSUE_URL` with an HTTPS issuance
+   endpoint and two distinct Worker secrets. `LICENSE_ISSUE_TOKEN` is used only
+   by the server. `LICENSE_ADMIN_TOKEN` is a random operator credential of at
+   least 32 characters (generate with `openssl rand -hex 32`). Do not use a
+   public environment variable for either secret.
+
+The embedded adapter requires the following contract. Check the issuer's
+implementation before enabling it. The current desktop app's activation
+endpoint is not an issuance endpoint.
+
+- POST JSON with `customer_name`, `product` (rainy-lens or rainydive), and
+  `plan` (1m, 6m or 1y). Headers include bearer authorization and
+  `Idempotency-Key` (UUID). The issuer must enforce authorization, validate
+  products and periods, persist the license and deduplicate retries.
+- Only return a 2xx response with `{"ok":true,"license_key":"RAINY-XXXX-XXXX-XXXX"}`
+  after registration. Test activation using a staging issuer and client first.
+- When unconfigured the page disables submission and the API returns 503.
+  No local license is synthesized. This route does not modify QPay checkout.
