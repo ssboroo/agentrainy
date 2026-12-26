@@ -1,6 +1,8 @@
 # RAINY STUDIO · agent.rainy.studio
 
-Mongolian product storefront for **RAINYDIVE** and **RAINY LENS**. [Download resolution](lib/github-releases.ts) selects release assets at runtime. The fallback for Dive opens the releases list and Lens uses the latest installer link.
+Mongolian product storefront for **RAINYDIVE** and **RAINY LENS**. [Download resolution](lib/github-releases.ts) selects release assets at runtime. [Download Rainydive for Windows x64](https://agent.rainy.studio/api/download?product=rainydive) streams the latest stable setup EXE from the same domain. The app uses the last known installer or the verified v2.4.0 EXE if GitHub metadata is unavailable. The separate Lens download retains its existing behavior.
+
+Use `/api/download?product=rainydive&meta=1` to inspect the release without downloading it. Run `node --test tests/dive-download.mjs` with Node 24 to test the download logic offline.
 
 ## Stack
 

@@ -1,0 +1,53 @@
+name: Rainydive Windows download
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - app/api/download/route.ts
+      - lib/dive-installer.ts
+      - lib/github-releases.ts
+      - tests/dive-download.mjs
+      - .github/workflows/dive-download.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/dive-download.mjs
+      - name: Verify the public installer against the stable GitHub release
+        env:
+          ENDPOINT: https://agent.rainy.studio/api/download?product=rainydive
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 https://api.github.com/repos/ssboroo/Rainydive/releases/latest > release.json
+          tag=$(jq -er '.tag_name' release.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          exe="Rainydive_${tag#v}_x64-setup.exe"
+          digest=$(jq -er --arg exe "$exe" '.assets[] | select(.name==$exe) | .digest' release.json)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          # Workers Builds deploys independently of Actions.
+          for attempt in {1..24}; do
+            if curl -fsSI --max-time 12 "$ENDPOINT" > headers && grep -Fiq "attachment; filename=\"$exe\"" headers; then
+              break
+            fi
+            sleep 10
+          done
+          grep -Ei '^HTTP/|^content-(type|length|disposition):' headers
+          grep -Fiq "attachment; filename=\"$exe\"" headers
+          curl -fsS --retry 2 --max-time 180 "$ENDPOINT" -o installer.exe
+          echo "${digest#sha256:}  installer.exe" | sha256sum -c -
+          wc -c installer.exe
+          curl -fsS --max-time 30 --range 0-1 "$ENDPOINT" -o prefix
+          test "$(wc -c < prefix)" = 2
+          test "$(cat prefix)" = MZ

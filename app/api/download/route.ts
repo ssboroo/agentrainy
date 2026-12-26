@@ -1,3 +1,4 @@
+import { serveDive } from "@/lib/dive-installer";
 import { NextResponse } from "next/server";
 import { resolveLatestDownload, type ReleaseProduct } from "@/lib/github-releases";
 
@@ -27,6 +28,8 @@ export async function GET(request: Request) {
       headers: { "Cache-Control": "public, max-age=60" },
     });
   }
+
+  if (product === "rainydive") return serveDive(request, resolved);
 
   return NextResponse.redirect(resolved.url, {
     status: 302,

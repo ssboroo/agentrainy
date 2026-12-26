@@ -1,25 +1,24 @@
 /**
  * Resolve the newest downloadable Windows installer from a public GitHub repo's
- * releases (prereleases included, drafts skipped). Results are cached briefly
+ * releases. Dive only offers stable x64 installers. Results are cached briefly
  * per isolate so the storefront does not hammer GitHub.
  *
- * Primary source is the GitHub REST API. If that is unavailable (for example the
- * unauthenticated rate limit on shared Cloudflare egress IPs), the public
- * github.com releases pages are parsed instead. As a last resort, GitHub's
- * `/releases/latest/download/...` redirect is used when the product publishes
- * a stable latest release.
+ * Dive falls back to a verified installer if the release API is unavailable.
+ * Lens also supports GitHub's public release feed and latest-download redirect.
  */
 
 export type ReleaseProduct = "rainydive" | "rainy-lens";
+
+const DIVE_REPO = "ssboroo/Rainydive";
+const DIVE_FALLBACK = diveInstaller("v2.4.0")!;
 
 export const RELEASE_REPOS: Record<
   ReleaseProduct,
   { repo: string; fallback: string; latestDownload: string | null }
 > = {
   rainydive: {
-    repo: "ssboroo/Rainydive",
-    // Rainydive currently publishes prereleases only, so /releases/latest is empty.
-    fallback: "https://github.com/ssboroo/Rainydive/releases",
+    repo: DIVE_REPO,
+    fallback: DIVE_FALLBACK.url,
     latestDownload: null,
   },
   "rainy-lens": {
@@ -42,6 +41,7 @@ interface GhAsset {
   name: string;
   browser_download_url: string;
   state?: string;
+  size?: number;
 }
 
 interface GhRelease {
@@ -243,7 +243,8 @@ function edgeCache(): EdgeCache | null {
   return store ?? null;
 }
 
-const edgeKey = (product: ReleaseProduct) => `https://rainy-studio-release-cache.invalid/${product}`;
+const edgeKey = (product: ReleaseProduct) =>
+  `https://rainy-studio-release-cache.invalid/${product === "rainydive" ? "rainydive-stable-x64" : product}`;
 
 async function readEdge(product: ReleaseProduct): Promise<CachedDownload | null> {
   try {
@@ -280,6 +281,38 @@ function isFresh(entry: CachedDownload | null): entry is CachedDownload {
   return Boolean(entry && Date.now() - entry.at < TTL_MS);
 }
 
+// Build the URL from the trusted repository and a numeric release version.
+// GitHub Actions artifacts, preview builds and source archives are not installers.
+function diveInstaller(tag: string): ResolvedDownload | null {
+  if (!/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(tag)) return null;
+  const asset = `Rainydive_${tag.slice(1)}_x64-setup.exe`;
+  return {
+    product: "rainydive", tag, asset, source: "asset",
+    url: `https://github.com/${DIVE_REPO}/releases/download/${tag}/${asset}`,
+  };
+}
+
+async function latestDive(): Promise<ResolvedDownload | null> {
+  const { repo } = RELEASE_REPOS.rainydive;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+      headers: githubHeaders("application/vnd.github+json"),
+      signal: AbortSignal.timeout(3500),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const release = (await res.json()) as GhRelease;
+    if (release.draft || release.prerelease) return null;
+    const installer = diveInstaller(release.tag_name);
+    if (!installer || !release.assets.some((a) =>
+      a.state === "uploaded" && a.name === installer.asset && (a.size ?? 0) > 0
+    )) return null;
+    return installer;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveLatestDownload(product: ReleaseProduct): Promise<ResolvedDownload> {
   const hit = cache.get(product);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
@@ -287,6 +320,15 @@ export async function resolveLatestDownload(product: ReleaseProduct): Promise<Re
   if (isFresh(edgeHit) && edgeHit.value.source === "asset") {
     cache.set(product, { at: edgeHit.at, value: edgeHit.value });
     return edgeHit.value;
+  }
+
+  if (product === "rainydive") {
+    const latest = await latestDive();
+    const previous = hit?.value ?? edgeHit?.value;
+    const value = latest ?? previous ?? { ...DIVE_FALLBACK, source: "fallback" as const };
+    cache.set(product, { at: Date.now(), value });
+    if (latest) await writeEdge(product, latest);
+    return value;
   }
 
   const { repo, fallback, latestDownload } = RELEASE_REPOS[product];
