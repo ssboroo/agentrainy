@@ -37,8 +37,8 @@ export function RainyLensApp() {
 
   return (
     <div className="lens-stage" data-rainylens-app>
-      <div className="lens-stage-windows">
-        <FitBox width={436} height={452} className="lens-fit">
+      <div className="lens-stage-panel">
+        <FitBox width={436} height={452} fill className="lens-fit">
           <RainyLensPanel
             power={power}
             mode={mode}
@@ -50,6 +50,17 @@ export function RainyLensApp() {
             onCycleLang={() => setLang((value) => (value + 1) % 5)}
           />
         </FitBox>
+      </div>
+      <RainyLensOverlay
+        power={power}
+        mode={lensMode}
+        peek={peek}
+        hoverKey={hoverKey}
+        region={region}
+        onHover={setHoverKey}
+        onRegion={setRegion}
+      />
+      <div className="lens-stage-windows">
         <FitBox width={392} height={66} className="lens-mini-fit">
           <RainyLensMini power={power} lang={lang} onOpen={() => setPower(true)} />
         </FitBox>
@@ -63,15 +74,6 @@ export function RainyLensApp() {
           Ctrl+Alt+O · Дарж байгаад эх англи текстийг харах
         </button>
       </div>
-      <RainyLensOverlay
-        power={power}
-        mode={lensMode}
-        peek={peek}
-        hoverKey={hoverKey}
-        region={region}
-        onHover={setHoverKey}
-        onRegion={setRegion}
-      />
     </div>
   );
 }

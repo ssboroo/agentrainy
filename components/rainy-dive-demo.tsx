@@ -6,7 +6,7 @@ import { RainyDiveApp } from "@/components/rainydive/dive-app";
 export function RainyDiveDemo() {
   return (
     <section id="rainydive" className="product-stage relative z-10">
-      <div className="product-stage-copy copy-plate">
+      <div className="product-stage-copy copy-plate h-full">
         <p className="hero-index">03 — БОДИТ ИНТЕРФЭЙС · RAINYDIVE</p>
         <h2 className="display editorial-title">RAINYDIVE</h2>
         <p>

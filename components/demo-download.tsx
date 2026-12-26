@@ -49,7 +49,7 @@ export function DemoDownload() {
 
       <div className="download-grid">
         {DEMOS.map((item) => (
-          <article key={item.id} className="download-card">
+          <article key={item.id} className="download-card h-full">
             <div className="download-card-top">
               <span className="download-pill">
                 {latestTags[item.id]
@@ -63,7 +63,7 @@ export function DemoDownload() {
             <ul className="download-list">
               {item.highlights.map((line) => (
                 <li key={line}>
-                  <Check className="h-4 w-4 shrink-0 text-[#1764FF]" />
+                  <Check className="h-4 w-4 shrink-0 text-rainy" />
                   <span>{line}</span>
                 </li>
               ))}

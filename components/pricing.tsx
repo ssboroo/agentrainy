@@ -70,7 +70,7 @@ export function Pricing() {
         {UPCOMING_PLANS.map((plan, index) => (
           <article
             key={plan.name}
-            className={`upcoming-card ${plan.highlighted ? "is-featured" : ""}`}
+            className={`upcoming-card h-full ${plan.highlighted ? "is-featured" : ""}`}
           >
             <div className="upcoming-top">
               <span className="price-index">{String(index + 1).padStart(2, "0")}</span>

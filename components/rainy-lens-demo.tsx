@@ -6,7 +6,7 @@ import { RainyLensApp } from "@/components/rainylens/lens-app";
 export function RainyLensDemo() {
   return (
     <section id="rainy-lens" className="product-stage product-stage-lens relative z-10">
-      <div className="product-stage-copy copy-plate">
+      <div className="product-stage-copy copy-plate h-full">
         <div className="lens-copy-grid">
           <div>
             <p className="hero-index">04 — БОДИТ ИНТЕРФЭЙС · RAINY LENS</p>

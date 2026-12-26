@@ -40,7 +40,7 @@ export function Features() {
   return (
     <section className="editorial-band relative z-10">
       <div className="editorial-split">
-        <article className="copy-plate">
+        <article className="copy-plate h-full">
           <p className="hero-index">01 — RAINYDIVE</p>
           <h2 className="display editorial-title">Дуу хоолойгоор удирдах агент</h2>
           <div className="editorial-list">
@@ -55,7 +55,7 @@ export function Features() {
             ))}
           </div>
         </article>
-        <article className="copy-plate">
+        <article className="copy-plate h-full">
           <p className="hero-index">02 — RAINY LENS</p>
           <h2 className="display editorial-title">Программын цэс орчуулагч</h2>
           <div className="editorial-list">
