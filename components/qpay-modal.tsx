@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { getPeriod, getPlan, formatMnt } from "@/lib/pricing";
+import { useLatestTags } from "@/lib/use-latest-tags";
 import { useCheckout } from "@/components/checkout-provider";
 
 type InvoicePayload = {
@@ -44,6 +45,7 @@ function QPayModalInner() {
   const [loading, setLoading] = useState(false);
   const [invoice, setInvoice] = useState<InvoicePayload | null>(null);
   const [paid, setPaid] = useState<PaidPayload | null>(null);
+  const latestTags = useLatestTags();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -159,13 +161,13 @@ function QPayModalInner() {
             <div className="license-key">{paid.licenseKey}</div>
             {paid.downloadLens ? (
               <a href="/api/download?product=rainy-lens" className="btn-ink w-full">
-                RAINY LENS v1.0.0 татах (.exe)
+                RAINY LENS{latestTags["rainy-lens"] ? " " + latestTags["rainy-lens"] : ""} татах (.exe)
               </a>
             ) : null}
             {paid.preorderDive ? (
               <div className="modal-note">
-                RAINYDIVE v2.1.0 урьдчилсан захиалга баталгаажлаа. Хувилбар гарахад татах холбоосыг
-                и-мэйлээр илгээнэ.
+                RAINYDIVE{latestTags.rainydive ? " " + latestTags.rainydive : ""} урьдчилсан захиалга
+                баталгаажлаа. Хувилбар гарахад татах холбоосыг и-мэйлээр илгээнэ.
               </div>
             ) : null}
             {paid.fulfillment === "contract" ? (

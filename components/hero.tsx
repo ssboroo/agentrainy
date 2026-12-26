@@ -14,6 +14,10 @@ const HERO_LIVE_BARS = [
   0.74, 0.48, 0.58, 0.36, 0.42, 0.26, 0.2, 0.14,
 ];
 
+/** Shared showcase size so both product cards render as a matching pair. */
+const HERO_CARD_WIDTH = 436;
+const HERO_CARD_HEIGHT = 452;
+
 export function Hero() {
   // Real interactive RAINYDIVE state right in the Hero
   const [diveState, setDiveState] = useState<DiveCardState>({
@@ -90,11 +94,11 @@ export function Hero() {
 
         {/* Centerpiece: Side-by-side showcase of the 2 REAL desktop app faces */}
         <div className="hero-faces-stage" aria-label="RAINYDIVE болон RAINY LENS бодит интерфэйсүүд">
-          {/* Left: Real RAINYDIVE v2.1.0 + overlapping dark Rainy Capsule */}
+          {/* Left: Real RAINYDIVE card + dark Rainy Capsule */}
           <div className="hero-face-wrap hero-face-left">
             <div className="hero-face-shell">
               <div className="hero-face-inner">
-                <FitBox width={380} height={428} className="mx-auto">
+                <FitBox width={HERO_CARD_WIDTH} height={HERO_CARD_HEIGHT} className="mx-auto">
                   <RainyDiveMainCard
                     state={diveState}
                     lastResult={diveResult}
@@ -146,11 +150,11 @@ export function Hero() {
             </div>
           </div>
 
-          {/* Right: Real RAINY LENS v1.0.0 + overlapping dark Rainy Mini capsule */}
+          {/* Right: Real RAINY LENS card + dark Rainy Mini capsule */}
           <div className="hero-face-wrap hero-face-right">
             <div className="hero-face-shell">
               <div className="hero-face-inner">
-                <FitBox width={436} height={452} className="mx-auto">
+                <FitBox width={HERO_CARD_WIDTH} height={HERO_CARD_HEIGHT} className="mx-auto">
                   <RainyLensPanel
                     power={lensPower}
                     lang={lensLang}
