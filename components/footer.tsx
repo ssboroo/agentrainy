@@ -8,7 +8,12 @@ export function Footer() {
       <div className="footer-grid">
         <div>
           <RainyLogo />
-          <p>RAINY STUDIO · business@rainy.studio · 90220101</p>
+          <p>
+            RAINY STUDIO · business@rainy.studio · 90220101 · Telegram:{" "}
+            <a href="https://t.me/boroobro" target="_blank" rel="noopener noreferrer">
+              @boroobro
+            </a>
+          </p>
         </div>
         <div className="footer-links">
           <Link href="/#rainydive">RAINYDIVE</Link>

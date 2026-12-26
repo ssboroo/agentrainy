@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #090d16;
-  --ink-soft: #3a4558;
-  --rainy: #1764ff;
-  --rainy-deep: #0565ff;
-  --cyan: #38bdf8;
+  --ink: #0b1220;
+  --ink-soft: #475569;
+  --ink-strong: #334155;
+  --rainy: #2563eb;
+  --rainy-deep: #1d4ed8;
+  --cyan: #60a5fa;
   --capsule: #111827;
   --capsule-lens: #162c40;
-  --alabaster: #f4f8fc;
-  --glacier: #d7e8f4;
+  --alabaster: #f4f7fb;
+  --glacier: #dcebff;
   --line: rgba(255, 255, 255, 0.78);
-  --hairline: rgba(9, 13, 22, 0.1);
+  --hairline: rgba(11, 18, 32, 0.08);
 }
 
 @theme inline {
@@ -23,8 +24,8 @@
   --color-capsule: var(--capsule);
   --color-capsule-lens: var(--capsule-lens);
   --color-alabaster: var(--alabaster);
-  --font-sans: var(--font-manrope);
-  --font-display: var(--font-cormorant);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-manrope);
 }
 
 * {
@@ -44,7 +45,7 @@ body {
   margin: 0;
   color: var(--ink);
   background: #dceaf5;
-  font-family: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
   text-rendering: optimizeLegibility;
 }
 
@@ -111,10 +112,10 @@ textarea {
 }
 
 .display {
-  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 0.88;
+  font-family: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
 }
 
 .hero-index {
@@ -943,10 +944,10 @@ textarea {
 }
 
 .footer-grid p {
-  max-width: 28rem;
+  max-width: 36rem;
   margin: 12px 0 0;
   font-size: 14px;
-  color: var(--ink-soft);
+  color: #334155;
 }
 
 .footer-links {
@@ -1825,23 +1826,23 @@ body {
   }
 }
 
-/* ===== v7: storm-glass WebGL studio — raindrops coalesce into brand marks ===== */
+/* ===== v7: full-bleed WebGL raindrop-to-logo, recolored to Mist Porcelain ===== */
 :root {
-  --ink: #eef4fb;
-  --ink-soft: #b7c6d8;
-  --hairline: rgba(186, 214, 236, 0.16);
-  --storm: #070b12;
-  --glass: rgba(10, 18, 32, 0.62);
+  --ink: #0b1220;
+  --ink-soft: #475569;
+  --hairline: rgba(11, 18, 32, 0.08);
+  --storm: #f4f7fb;
+  --glass: rgba(255, 255, 255, 0.82);
 }
 
 body {
-  color: #eef4fb;
-  background: #070b12;
+  color: #0b1220;
+  background: #f4f7fb;
 }
 
 ::selection {
-  background: rgba(56, 189, 248, 0.28);
-  color: #f8fbff;
+  background: rgba(37, 99, 235, 0.16);
+  color: #0b1220;
 }
 
 .site-canvas {
@@ -1850,25 +1851,25 @@ body {
 
 .webgl-fallback {
   background:
-    radial-gradient(ellipse 70% 50% at 30% 20%, rgba(56, 189, 248, 0.16), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 80% 30%, rgba(23, 100, 255, 0.18), transparent 70%),
-    linear-gradient(180deg, #070b12, #0c1624);
+    radial-gradient(ellipse 70% 50% at 30% 20%, rgba(232, 241, 255, 0.95), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 30%, rgba(220, 235, 255, 0.9), transparent 70%),
+    linear-gradient(180deg, #f4f7fb, #e8f1ff);
 }
 
 .logo-wordmark {
-  color: #eef4fb;
+  color: #0b1220;
 }
 
 .hero-index,
 .hero-eyebrow-pill {
-  color: #7dd3fc;
+  color: #1d4ed8;
 }
 
 .hero-title,
 .editorial-title,
 .display {
-  color: #f4f8fc;
-  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  color: #0b1220;
+  text-shadow: none;
 }
 
 .hero-lead,
@@ -1881,15 +1882,15 @@ body {
 .download-tagline,
 .stage-download-note,
 .footer-grid p {
-  color: #b7c6d8;
+  color: #334155;
 }
 
 .hero-lead {
-  text-shadow: 0 1px 18px rgba(7, 11, 18, 0.7);
+  text-shadow: none;
 }
 
 .hero-header::before {
-  background: radial-gradient(ellipse at center, rgba(7, 11, 18, 0.55) 0%, rgba(7, 11, 18, 0.22) 48%, rgba(7, 11, 18, 0) 74%);
+  background: radial-gradient(ellipse at center, rgba(244, 247, 251, 0.88) 0%, rgba(244, 247, 251, 0.55) 48%, rgba(244, 247, 251, 0) 74%);
 }
 
 .hero-eyebrow-pill,
@@ -1901,122 +1902,164 @@ body {
 .dive-showcase,
 .dive-mode-bar,
 .lens-peek {
-  border-color: rgba(186, 214, 236, 0.16);
-  background: linear-gradient(180deg, rgba(8, 14, 26, 0.88), rgba(7, 12, 22, 0.78));
+  border-color: rgba(11, 18, 32, 0.08);
+  background: rgba(255, 255, 255, 0.82);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  color: #eef4fb;
+    0 20px 50px -20px rgba(15, 35, 80, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #0b1220;
+  backdrop-filter: blur(18px);
+}
+
+.nav-pill {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(15, 23, 42, 0.1);
 }
 
 .nav-link {
-  color: rgba(238, 244, 251, 0.78);
+  color: #334155;
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: rgba(37, 99, 235, 0.08);
+  color: #0b1220;
 }
 
 .nav-burger {
-  border-color: rgba(186, 214, 236, 0.2);
-  background: rgba(12, 22, 38, 0.7);
+  border-color: rgba(11, 18, 32, 0.08);
+  background: rgba(255, 255, 255, 0.86);
 }
 
 .nav-burger span span,
 .nav-burger .bg-ink {
-  background: #eef4fb;
+  background: #0b1220;
 }
 
 .btn-ink {
-  background: linear-gradient(180deg, #1d6dff, #0b57ea);
+  background: #1d4ed8;
   color: white;
-  box-shadow: 0 14px 32px rgba(23, 100, 255, 0.28);
+  box-shadow: 0 14px 32px rgba(29, 78, 216, 0.24);
 }
 
 .btn-ink:hover {
-  background: linear-gradient(180deg, #3b82ff, #1764ff);
+  background: #2563eb;
 }
 
 .btn-ghost {
-  border-color: rgba(186, 214, 236, 0.2);
-  background: rgba(12, 22, 38, 0.45);
-  color: #eef4fb;
+  border-color: rgba(11, 18, 32, 0.08);
+  background: rgba(255, 255, 255, 0.82);
+  color: #0b1220;
 }
 
 .btn-light {
-  background: #eef4fb;
+  background: #ffffff;
   color: #0b1220;
 }
 
 .editorial-row h3,
 .download-card h3,
 .upcoming-card h3 {
-  color: #f4f8fc;
+  color: #0b1220;
 }
 
 .editorial-row span,
 .price-index {
-  color: #7dd3fc;
+  color: #1d4ed8;
 }
 
 .download-pill,
 .price-badge,
 .upcoming-status span,
 .download-safe {
-  color: #9fb3c9;
+  color: #475569;
 }
 
 .download-list li,
 .upcoming-card li,
 .price-summary {
-  color: #c5d4e4;
+  color: #334155;
 }
 
 .upcoming-card.is-featured {
-  background: linear-gradient(160deg, rgba(12, 36, 78, 0.92), rgba(8, 22, 48, 0.9));
-  border-color: rgba(125, 211, 252, 0.28);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(232, 241, 255, 0.9));
+  border-color: rgba(37, 99, 235, 0.22);
+  color: #0b1220;
+}
+
+.upcoming-card.is-featured .price-index,
+.upcoming-card.is-featured .price-badge,
+.upcoming-card.is-featured .price-summary,
+.upcoming-card.is-featured li,
+.upcoming-card.is-featured .upcoming-status span {
+  color: #1d4ed8;
+}
+
+.upcoming-card.is-featured .price-summary,
+.upcoming-card.is-featured li {
+  color: #334155;
+}
+
+.upcoming-card.is-featured .upcoming-pill {
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
 }
 
 .footer-rule {
-  background: rgba(186, 214, 236, 0.16);
+  background: rgba(11, 18, 32, 0.08);
 }
 
 .footer-links a {
-  color: #d5e4f2;
+  color: #0b1220;
+}
+
+.footer-grid p a,
+.license-sheet a[href^="https://t.me/"] {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .modal-panel {
-  background: linear-gradient(180deg, rgba(12, 22, 38, 0.94), rgba(8, 14, 26, 0.92));
-  border: 1px solid rgba(186, 214, 236, 0.16);
-  color: #eef4fb;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(11, 18, 32, 0.08);
+  color: #0b1220;
+  box-shadow: 0 20px 50px -20px rgba(15, 35, 80, 0.12);
+  backdrop-filter: blur(18px);
 }
 
 .modal-close,
 .bank-pill {
-  background: rgba(255, 255, 255, 0.08);
-  color: #eef4fb;
+  background: rgba(255, 255, 255, 0.9);
+  color: #0b1220;
+  border: 1px solid rgba(11, 18, 32, 0.08);
 }
 
 .modal-label input {
-  border-color: rgba(186, 214, 236, 0.2);
-  background: rgba(255, 255, 255, 0.06);
-  color: #eef4fb;
+  border-color: rgba(11, 18, 32, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b1220;
 }
 
 .license-sheet {
   padding: 32px;
   border-radius: 28px;
-  border: 1px solid rgba(186, 214, 236, 0.16);
-  background: linear-gradient(180deg, rgba(8, 14, 26, 0.94), rgba(7, 12, 22, 0.9));
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
-  color: #eef4fb;
+  border: 1px solid rgba(11, 18, 32, 0.08);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 20px 50px -20px rgba(15, 35, 80, 0.12);
+  color: #0b1220;
+  backdrop-filter: blur(18px);
 }
 
 .license-sheet .text-ink-soft,
 .license-sheet p,
 .license-sheet li {
-  color: #c5d4e4;
+  color: #475569;
+}
+
+.license-sheet h1,
+.license-sheet h2 {
+  color: #0b1220;
 }
 
 .site-hud {
@@ -2037,11 +2080,11 @@ body {
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(186, 214, 236, 0.72);
+  color: #334155;
 }
 
 .site-hud-kicker {
-  color: rgba(125, 211, 252, 0.7);
+  color: #1d4ed8;
 }
 
 .site-hud-progress {
@@ -2050,14 +2093,14 @@ body {
   top: 18%;
   width: 2px;
   height: 64%;
-  background: rgba(186, 214, 236, 0.12);
+  background: rgba(11, 18, 32, 0.08);
 }
 
 .site-hud-progress span {
   display: block;
   width: 100%;
   height: calc(var(--hud-scroll, 0) * 100%);
-  background: linear-gradient(180deg, #7dd3fc, #1764ff);
+  background: linear-gradient(180deg, #60a5fa, #1d4ed8);
 }
 
 .hero-stage {
@@ -2067,7 +2110,7 @@ body {
 }
 
 .dive-mode-bar button {
-  color: #c5d4e4;
+  color: #475569;
 }
 
 .dive-mode-bar button.is-active {

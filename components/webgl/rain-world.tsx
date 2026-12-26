@@ -470,17 +470,17 @@ function GlassEmblems() {
     }
     if (studioMat.current) {
       studioMat.current.uniforms.uTime.value = t;
-      studioMat.current.uniforms.uOpacity.value = studioW * 0.38;
+      studioMat.current.uniforms.uOpacity.value = studioW * 0.72;
       studioMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
     if (diveMat.current) {
       diveMat.current.uniforms.uTime.value = t;
-      diveMat.current.uniforms.uOpacity.value = diveW * 0.4;
+      diveMat.current.uniforms.uOpacity.value = diveW * 0.74;
       diveMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
     if (lensMat.current) {
       lensMat.current.uniforms.uTime.value = t;
-      lensMat.current.uniforms.uOpacity.value = lensW * 0.4;
+      lensMat.current.uniforms.uOpacity.value = lensW * 0.74;
       lensMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
   });
@@ -497,7 +497,7 @@ function GlassEmblems() {
               uTime: { value: 0 },
               uOpacity: { value: 0 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#7ecbff") },
+              uTint: { value: new THREE.Color("#1D4ED8") },
             }}
             transparent
             depthWrite={false}
@@ -510,9 +510,9 @@ function GlassEmblems() {
             fragmentShader={emblemFragment}
             uniforms={{
               uTime: { value: 0 },
-              uOpacity: { value: 0.16 },
+              uOpacity: { value: 0.55 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#9ad8ff") },
+              uTint: { value: new THREE.Color("#2563EB") },
             }}
             transparent
             depthWrite={false}
@@ -529,7 +529,7 @@ function GlassEmblems() {
               uTime: { value: 0 },
               uOpacity: { value: 0 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#4d8dff") },
+              uTint: { value: new THREE.Color("#1D4ED8") },
             }}
             transparent
             depthWrite={false}
@@ -544,7 +544,7 @@ function GlassEmblems() {
               uTime: { value: 0 },
               uOpacity: { value: 0.22 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#d7f1ff") },
+              uTint: { value: new THREE.Color("#60A5FA") },
             }}
             transparent
             depthWrite={false}
@@ -561,7 +561,7 @@ function GlassEmblems() {
               uTime: { value: 0 },
               uOpacity: { value: 0 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#8fe0d8") },
+              uTint: { value: new THREE.Color("#2563EB") },
             }}
             transparent
             depthWrite={false}
@@ -576,10 +576,10 @@ function GlassEmblems() {
 function SceneLights() {
   return (
     <>
-      <ambientLight intensity={0.22} />
-      <directionalLight position={[4.2, 6.4, 3.2]} intensity={1.35} color="#e8f4ff" />
-      <directionalLight position={[-4.5, 1.8, 2.4]} intensity={0.55} color="#38bdf8" />
-      <pointLight position={[0, 2.4, 3]} intensity={8} distance={14} color="#9ad8ff" />
+      <ambientLight intensity={0.7} />
+      <directionalLight position={[4.2, 6.4, 3.2]} intensity={1.5} color="#ffffff" />
+      <directionalLight position={[-4.5, 1.8, 2.4]} intensity={0.7} color="#93C5FD" />
+      <pointLight position={[0, 2.4, 3]} intensity={10} distance={14} color="#60A5FA" />
     </>
   );
 }
@@ -620,7 +620,7 @@ export function RainWorld() {
         camera={{ position: [0.04, 0.06, 7.7], fov: 38, near: 0.1, far: 60 }}
         gl={{ antialias: !mobile, alpha: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
-          gl.setClearColor("#070b12", 1);
+          gl.setClearColor("#F4F7FB", 1);
           const canvas = gl.domElement;
           const onLost = (event: Event) => {
             event.preventDefault();
