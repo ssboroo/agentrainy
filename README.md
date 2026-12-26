@@ -1,6 +1,6 @@
 # RAINY STUDIO · agent.rainy.studio
 
-Mongolian product storefront for **RAINYDIVE v2.4.0** and **RAINY LENS v1.2.0**.
+Mongolian product storefront for **RAINYDIVE** and **RAINY LENS**. [Download resolution](lib/github-releases.ts) selects release assets at runtime. The fallback for Dive opens the releases list and Lens uses the latest installer link.
 
 ## Stack
 
@@ -85,6 +85,8 @@ node tests/payment.mjs
 RAINY LENS Apache-2.0 notices: `/license-notices`.
 
 ## License administration at /admin
+
+The [admin service](lib/license-admin.ts) loads license records for both products using the server credential. The dashboard supports search and shows expiry, device counts and revocation status. A failed inventory request does not establish that a customer has no license.
 
 The storefront supports a dashboard redirect, the production Worker and a custom adapter. Configure the Cloudflare Worker
 `agent-rainy-studio` and deploy the settings to production.
