@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { RainyLogo } from "@/components/logo";
@@ -16,11 +16,27 @@ const LINKS = [
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const pendingId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (open || !pendingId.current) return;
+    const id = pendingId.current;
+    pendingId.current = null;
+    scrollToId(id);
+  }, [open]);
+
+  const goTo = (id: string, closeMenu = false) => {
+    window.history.replaceState(null, "", `/#${id}`);
+    if (closeMenu && open) {
+      pendingId.current = id;
+      setOpen(false);
+      return;
+    }
+    scrollToId(id);
+  };
 
   const goToDownload = () => {
-    setOpen(false);
-    window.history.replaceState(null, "", "/#download");
-    scrollToId("download");
+    goTo("download", true);
   };
 
   return (
@@ -42,8 +58,7 @@ export function Nav() {
                 onClick={(event) => {
                   event.preventDefault();
                   const id = link.href.split("#")[1];
-                  window.history.replaceState(null, "", link.href);
-                  scrollToId(id);
+                  goTo(id);
                 }}
               >
                 {link.label}
@@ -84,10 +99,8 @@ export function Nav() {
                 href={link.href}
                 onClick={(event) => {
                   event.preventDefault();
-                  setOpen(false);
                   const id = link.href.split("#")[1];
-                  window.history.replaceState(null, "", link.href);
-                  scrollToId(id);
+                  goTo(id, true);
                 }}
               >
                 {link.label}

@@ -1080,7 +1080,7 @@ textarea {
 #download,
 #pricing,
 #business {
-  scroll-margin-top: 7rem;
+  scroll-margin-top: 0;
 }
 
 /* RAINY LENS authentic 436x452 panel + 392x66 Rainy Mini + realistic Word overlay */
@@ -2658,7 +2658,7 @@ body {
 
 /* ===== v9: lock remaining pair widths, pill sizes, and section rhythm ===== */
 html {
-  scroll-padding-top: 7rem;
+  scroll-padding-top: 5.75rem;
 }
 
 .hero-stage {
