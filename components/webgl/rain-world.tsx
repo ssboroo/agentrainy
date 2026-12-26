@@ -231,6 +231,7 @@ function MicroDroplets({ count }: { count: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const mat = useRef<THREE.ShaderMaterial>(null);
   const field = useMemo(() => {
+    const mobile = count === DROPLET_COUNT_MOBILE;
     return Array.from({ length: count }, (_, i) => {
       const ring = 1.22 + (i % 4) * 0.08;
       const angle = (i / count) * Math.PI * 2 + seeded(i, 9) * 0.28;
@@ -245,6 +246,9 @@ function MicroDroplets({ count }: { count: number }) {
         ring,
         lift: (seeded(i, 16) - 0.5) * 0.28,
         seed: seeded(i, 17),
+        heroX: (i % 2 ? -1 : 1) * (mobile ? .41 + seeded(i, 18) * .055 : .31 + seeded(i, 18) * .15),
+        heroY: .42 - seeded(i, 19) * .82,
+        heroScale: i >= (mobile ? 6 : 14) ? .001 : mobile ? 1.1 : 1.1 + 2.8 * seeded(i, 23) ** 3,
       };
     });
   }, [count]);
@@ -293,15 +297,14 @@ function MicroDroplets({ count }: { count: number }) {
       // Keep the headline clear while the droplets drift along both margins.
       const hero = smooth.current.studio;
       if (hero > 0) {
-        const side = i % 2 ? -1 : 1;
-        const x = side * (.31 + seeded(i, 18) * .15) + .018 * Math.sin(orbitAngle);
-        const y = (.42 - seeded(i, 19) * .82) + .032 * Math.sin(orbitAngle * 1.3);
+        const x = drop.heroX + .018 * Math.sin(orbitAngle);
+        const y = drop.heroY + .032 * Math.sin(orbitAngle * 1.3);
         dummy.position.x = THREE.MathUtils.lerp(dummy.position.x, viewport.width * x, hero);
         dummy.position.y = THREE.MathUtils.lerp(dummy.position.y, viewport.height * y, hero);
         dummy.position.z *= 1 - hero;
       }
       dummy.scale.set(bead, bead * THREE.MathUtils.lerp(1.32, 1.04, morph), bead);
-      dummy.scale.multiplyScalar(THREE.MathUtils.lerp(1, i < (sceneState.mobile ? 6 : 14) ? 1.24 : .001, hero));
+      dummy.scale.multiplyScalar(THREE.MathUtils.lerp(1, drop.heroScale, hero));
       dummy.rotation.set(0.16, orbitAngle, 0.08);
       dummy.updateMatrix();
       mesh.current.setMatrixAt(i, dummy.matrix);
@@ -312,7 +315,7 @@ function MicroDroplets({ count }: { count: number }) {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      <sphereGeometry args={[1, 16, 12]} />
+      <sphereGeometry args={[1, 24, 18]} />
       <shaderMaterial
         ref={mat}
         vertexShader={glassVertex}
