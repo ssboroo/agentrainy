@@ -8,7 +8,7 @@ Mongolian product storefront for **RAINYDIVE v2.1.0** and **RAINY LENS v1.0.0**.
 - TypeScript
 - Tailwind CSS
 - Three.js / React Three Fiber WebGL scene
-- Lenis smooth scroll
+- Native browser scrolling
 - Cloudflare Workers via [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare)
 
 ## Develop
