@@ -4,8 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { sceneState, syncSceneFromDom } from "@/lib/scene-state";
-import { glassFragment, glassVertex, skyFragment, skyVertex } from "./shaders";
+import { cachedMaxScroll, invalidateSceneLayout, sceneState, syncSceneFromDom } from "@/lib/scene-state";
+import { glassFragment, glassVertex } from "./shaders";
 
 const CAMERA_KEYS = [
   { t: 0, pos: new THREE.Vector3(0.04, 0.06, 7.7), look: new THREE.Vector3(0.12, 0.02, 0) },
@@ -141,7 +141,7 @@ function SceneSync() {
 
   useFrame(() => {
     const y = window.scrollY;
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const maxScroll = cachedMaxScroll();
     const delta = y - lastY.current;
     lastY.current = y;
     sceneState.scroll = Math.min(1, Math.max(0, y / maxScroll));
@@ -199,37 +199,6 @@ function CameraRig() {
   });
 
   return null;
-}
-
-function SkyBackdrop() {
-  const mat = useRef<THREE.ShaderMaterial>(null);
-  useFrame(({ clock }) => {
-    if (!mat.current) return;
-    mat.current.uniforms.uTime.value = sceneState.reducedMotion ? 0 : clock.elapsedTime;
-    mat.current.uniforms.uScroll.value = sceneState.scroll;
-    mat.current.uniforms.uPointer.value.set(sceneState.pointerX, sceneState.pointerY);
-    mat.current.uniforms.uDive.value = sceneState.morphDive;
-    mat.current.uniforms.uLens.value = sceneState.morphLens;
-  });
-
-  return (
-    <mesh position={[0, 0, -14]} scale={[36, 24, 1]}>
-      <planeGeometry args={[1, 1]} />
-      <shaderMaterial
-        ref={mat}
-        vertexShader={skyVertex}
-        fragmentShader={skyFragment}
-        uniforms={{
-          uTime: { value: 0 },
-          uScroll: { value: 0 },
-          uPointer: { value: new THREE.Vector2() },
-          uDive: { value: 0 },
-          uLens: { value: 0 },
-        }}
-        depthWrite={false}
-      />
-    </mesh>
-  );
 }
 
 function logoOffset() {
@@ -469,13 +438,17 @@ export function RainWorld() {
     const onVisibility = () => {
       setPaused(document.hidden || motion.matches);
     };
+    const onResize = () => {
+      invalidateSceneLayout();
+      update();
+    };
     update();
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointer, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     motion.addEventListener("change", update);
     return () => {
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", onVisibility);
       motion.removeEventListener("change", update);
@@ -492,14 +465,14 @@ export function RainWorld() {
         frameloop={demand ? "demand" : "always"}
         camera={{ position: [0.04, 0.06, 7.7], fov: 38, near: 0.1, far: 60 }}
         gl={{
-          antialias: !mobile,
-          alpha: false,
+          antialias: false,
+          alpha: true,
           powerPreference: "high-performance",
           stencil: false,
           depth: true,
         }}
         onCreated={({ gl }) => {
-          gl.setClearColor("#F4F7FB", 1);
+          gl.setClearColor("#F4F7FB", 0);
           gl.outputColorSpace = THREE.SRGBColorSpace;
           const canvas = gl.domElement;
           (window as Window & { __rainyRenderer?: THREE.WebGLRenderer }).__rainyRenderer = gl;
@@ -514,7 +487,6 @@ export function RainWorld() {
         <SceneSync />
         <DemandInvalidator active={demand && !paused} />
         <CameraRig />
-        <SkyBackdrop />
         <MicroDroplets count={droplets} />
         <GlassEmblems />
       </Canvas>
