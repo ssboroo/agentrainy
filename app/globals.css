@@ -2187,7 +2187,7 @@ body {
 :root {
   --container: 72rem;
   --gutter: 1.25rem;
-  --section-y: 5rem;
+  --section-y: 1.25rem;
   --card-radius: 1.5rem;
   --inner-radius: 1rem;
   --card-pad: 1.5rem;
@@ -2201,12 +2201,13 @@ body {
   :root {
     --gutter: 2rem;
     --card-pad: 2rem;
+    --section-y: 1.5rem;
   }
 }
 
 @media (min-width: 1024px) {
   :root {
-    --section-y: 7rem;
+    --section-y: 1.75rem;
   }
 }
 
@@ -2942,5 +2943,36 @@ html {
 
 .modal-backdrop {
   background: rgba(9, 13, 22, 0.42);
+}
+
+/* ===== v11: tighter vertical rhythm between sections ===== */
+.hero-actions {
+  margin-top: 0.875rem;
+}
+
+.hero-faces-stage {
+  margin-top: 1.25rem;
+}
+
+.site-footer {
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}
+
+@media (min-width: 768px) {
+  .hero-faces-stage {
+    margin-top: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-faces-stage {
+    margin-top: 1.5rem;
+  }
+
+  .site-footer {
+    padding-top: 1.75rem;
+    padding-bottom: 2.25rem;
+  }
 }
 
