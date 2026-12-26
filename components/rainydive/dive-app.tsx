@@ -112,6 +112,7 @@ export function RainyDiveApp() {
 
         {windowMode === "card" ? (
           <div className="dive-card-holder">
+            <FitBox width={436} className="mx-auto">
             <RainyDiveMainCard
               state={state}
               lastResult={lastResult}
@@ -176,6 +177,7 @@ export function RainyDiveApp() {
                 }));
               }}
             />
+            </FitBox>
           </div>
         ) : null}
 

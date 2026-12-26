@@ -249,8 +249,8 @@ void main() {
   col += vec3(1.0) * spec1 * 1.15 + cyan * spec2 * 0.35;
   col += ice * rim * 0.4;
 
-  float alpha = mix(0.7, 0.98, vMorph) + fresnel * 0.12 + spec1 * 0.12;
-  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
+  float alpha = mix(0.42, 0.62, vMorph) + fresnel * 0.08 + spec1 * 0.08;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
 }
 `;
 

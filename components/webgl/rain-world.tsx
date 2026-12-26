@@ -189,7 +189,7 @@ function FineRain({ count }: { count: number }) {
     const opacity = new Float32Array(count);
     const tint = new Float32Array(count);
     for (let i = 0; i < count; i += 1) {
-      opacity[i] = THREE.MathUtils.lerp(0.16, 0.34, streaks[i].depth);
+      opacity[i] = THREE.MathUtils.lerp(0.1, 0.22, streaks[i].depth);
       tint[i] = seeded(i, 10);
     }
     geometry.setAttribute("aOpacity", new THREE.InstancedBufferAttribute(opacity, 1));
@@ -243,9 +243,13 @@ function FineRain({ count }: { count: number }) {
 
 function logoOffset() {
   const mobile = sceneState.mobile;
-  if (sceneState.focus === "dive") return { x: mobile ? -0.78 : -2.82, y: mobile ? 1.58 : 1.48 };
-  if (sceneState.focus === "lens") return { x: mobile ? 0.78 : 2.42, y: mobile ? 1.58 : 1.38 };
-  return { x: mobile ? 0.78 : 2.48, y: mobile ? 2.08 : 1.02 };
+  if (sceneState.focus === "dive") return { x: mobile ? 0 : -4.2, y: mobile ? 2.85 : -0.35 };
+  if (sceneState.focus === "lens") return { x: mobile ? 0 : 4.2, y: mobile ? 2.85 : -0.35 };
+  return { x: mobile ? 1.35 : 3.95, y: mobile ? 2.95 : 2.05 };
+}
+
+function logoScale() {
+  return sceneState.mobile ? 0.26 : 0.52;
 }
 
 function MorphCloud({ count }: { count: number }) {
@@ -349,7 +353,7 @@ function MorphCloud({ count }: { count: number }) {
     uniforms.uPointer.value.set(sceneState.pointerX, sceneState.pointerY);
     uniforms.uOffset.value.set(offset.current.x, offset.current.y, 0.55);
     uniforms.uMobile.value = sceneState.mobile ? 1 : 0;
-    uniforms.uLogoScale.value = sceneState.mobile ? 0.5 : 1;
+    uniforms.uLogoScale.value = logoScale();
   });
 
   return (
@@ -367,9 +371,9 @@ function MorphCloud({ count }: { count: number }) {
           uRain: { value: 1 },
           uIntro: { value: 1 },
           uPointer: { value: new THREE.Vector2() },
-          uOffset: { value: new THREE.Vector3(2.72, 1.08, 0.55) },
+          uOffset: { value: new THREE.Vector3(3.62, 1.86, 0.55) },
           uMobile: { value: 0 },
-          uLogoScale: { value: 1 },
+          uLogoScale: { value: 0.68 },
         }}
         transparent
         depthWrite={false}
@@ -453,34 +457,34 @@ function GlassEmblems() {
       studio.current.visible = studioW > 0.04;
       studio.current.rotation.y = t * 0.12 + sceneState.pointerX * 0.16;
       studio.current.position.set(offset.x, offset.y + Math.sin(t * 0.8) * 0.04, 0.55);
-      studio.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
+      studio.current.scale.setScalar(logoScale());
     }
     if (dive.current) {
       dive.current.visible = diveW > 0.04;
       dive.current.rotation.y = t * 0.1 + sceneState.pointerX * 0.14;
       dive.current.position.set(offset.x, offset.y + Math.sin(t * 0.7) * 0.04, 0.55);
-      dive.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
+      dive.current.scale.setScalar(logoScale());
     }
     if (lens.current) {
       lens.current.visible = lensW > 0.04;
       lens.current.rotation.z = t * 0.08;
       lens.current.rotation.y = sceneState.pointerX * 0.16;
       lens.current.position.set(offset.x, offset.y + Math.sin(t * 0.75) * 0.04, 0.55);
-      lens.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
+      lens.current.scale.setScalar(logoScale());
     }
     if (studioMat.current) {
       studioMat.current.uniforms.uTime.value = t;
-      studioMat.current.uniforms.uOpacity.value = studioW * 0.72;
+      studioMat.current.uniforms.uOpacity.value = studioW * 0.34;
       studioMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
     if (diveMat.current) {
       diveMat.current.uniforms.uTime.value = t;
-      diveMat.current.uniforms.uOpacity.value = diveW * 0.74;
+      diveMat.current.uniforms.uOpacity.value = diveW * 0.34;
       diveMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
     if (lensMat.current) {
       lensMat.current.uniforms.uTime.value = t;
-      lensMat.current.uniforms.uOpacity.value = lensW * 0.74;
+      lensMat.current.uniforms.uOpacity.value = lensW * 0.34;
       lensMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
   });
@@ -510,7 +514,7 @@ function GlassEmblems() {
             fragmentShader={emblemFragment}
             uniforms={{
               uTime: { value: 0 },
-              uOpacity: { value: 0.55 },
+              uOpacity: { value: 0.22 },
               uBreath: { value: 1 },
               uTint: { value: new THREE.Color("#2563EB") },
             }}
