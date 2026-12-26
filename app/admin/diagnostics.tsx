@@ -8,14 +8,13 @@ export function Diagnostics() {
   async function check(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
-    const password = new FormData(e.currentTarget).get("password");
     e.currentTarget.reset();
     setBusy(true);
     setMessage("Шалгаж байна…");
     try {
       const response = await fetch("/api/admin/licenses", {
         method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ password, action: "diagnose" }),
+        body: JSON.stringify({ action: "diagnose" }),
       });
       const result = await response.json();
       setMessage(result.error || result.checks.map((c: {product:string; success:boolean; stage:string}) =>
@@ -28,7 +27,6 @@ export function Diagnostics() {
     <summary className="cursor-pointer font-bold">Лицензийн холболт шалгах</summary>
     <p className="my-3 text-sm">Хоёр программд тус бүр нэг түр лиценз үүсгэж, идэвхжүүлэлт болон гарын үсгийг шалгаад туршилтын бүртгэлийг арилгана. Төлбөр авахгүй.</p>
     <form onSubmit={check} className="space-y-3">
-      <label>Шалгалтын админ нууц үг<input name="password" type="password" autoComplete="current-password" required className="mt-2 block w-full rounded-xl border border-slate-300 p-3" /></label>
       <button type="submit" disabled={busy} className="btn-ghost w-full">Хоёр программыг шалгах</button>
       <p role="status" className="whitespace-pre-line text-sm">{message}</p>
     </form>

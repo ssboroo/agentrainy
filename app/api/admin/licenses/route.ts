@@ -1,5 +1,5 @@
 import { verifyIssuance } from "@/lib/license-check";
-import { authorized, issuerConfig, licenseDays } from "@/lib/license-admin";
+import { inventory, sessionExpiry, setSession, authorized, issuerConfig, licenseDays } from "@/lib/license-admin";
 import { isPeriodId } from "@/lib/pricing";
 
 function reply(body: object, status: number) {
@@ -10,6 +10,13 @@ function reply(body: object, status: number) {
 const attempts = new Map<string, { count: number; until: number }>();
 
 export async function POST(request: Request) {
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json" ||
+      ["cross-site", "same-site"].includes(request.headers.get("sec-fetch-site") || "")) return reply({},403);
+  const data = await request.json().catch(() => null);
+  if (data?.action === "logout") {
+    await setSession();
+    return reply({ok:true},200);
+  }
   const config = issuerConfig();
   if (!config) return reply({ error: "Лицензийн холболт тохируулаагүй байна." }, 503);
   const ip = request.headers.get("cf-connecting-ip") || "local";
@@ -18,11 +25,11 @@ export async function POST(request: Request) {
   if (failed && failed.until > now && failed.count >= 6) {
     return reply({ error: "Нэг минутын дараа дахин оролдоно уу." }, 429);
   }
-  const data = request.headers.get("content-type")?.split(";")[0] === "application/json"
-    ? await request.json().catch(() => null) : null;
   const bearer = request.headers.get("authorization");
   const password = config.native ? data?.password : bearer?.startsWith("Bearer ") ? bearer.slice(7) : data?.password;
-  if (!authorized(password, config.password)) {
+  const validUntil = await sessionExpiry(config.password);
+  if (!validUntil && data?.action !== "login" && !password) return reply({error:"Дахин нэвтэрнэ үү."},401);
+  if ((!validUntil || data?.action === "login") && !authorized(password, config.password)) {
     if (failed && failed.until > now) failed.count++;
     else {
       if (attempts.size >= 2048) attempts.delete(attempts.keys().next().value!);
@@ -31,6 +38,16 @@ export async function POST(request: Request) {
     return reply({ error: "Админ нууц үг буруу байна." }, 401);
   }
   attempts.delete(ip);
+  if (data?.action === "login") return reply({ expires: await setSession(config.password) },200);
+  if (data?.action === "list") {
+    if (!validUntil) return reply({},401);
+    if (!config.native) return reply({error:"Энэ сервер жагсаалт дэмжихгүй."},501);
+    try {
+      return reply({ rows: await inventory(config.key) },200);
+    } catch {
+      return reply({error:"Лицензийн жагсаалтыг татаж чадсангүй. Дахин шинэчилнэ үү."},502);
+    }
+  }
   if (config.native && data?.action === "diagnose") {
     const checks = await Promise.all(["rainy-lens", "rainydive"].map(product => verifyIssuance(config.key, product)));
     return reply({ checks }, checks.every(item => item.success) ? 200 : 502);

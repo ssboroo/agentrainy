@@ -36,7 +36,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({cf:false,
     }
     if (url.hostname === "rainydive-license-api.ssboroostore.workers.dev" && url.pathname === "/v1/admin/licenses") {
       assert.equal(request.headers.get("X-Admin-Key"),"fixture-key");
-      if (request.method === "GET") return Response.json({ok:true,licenses:issued});
+      if (request.method === "GET") return Response.json({ok:true,licenses:issued.filter(l=>l.product===url.searchParams.get("product")).map(l=>({...l,active_devices:1,notes:l.notes||"private"}))});
       assert.ok(body.days > 0);
       const license = {...body,license_key:"RAINY-TEST-ONLY-0001",expires_at:Math.floor(Date.now()/1000)+body.days*86400};
       issued.push(license);
@@ -61,6 +61,25 @@ try {
   assert.equal((await post("/api/admin/licenses",{password:"invalid"})).status,401);
   assert.equal((await post("/api/admin/licenses",{password:"fixture-password",customer_name:"Test",
     product:"rainy-lens",plan:"1m",request_id:crypto.randomUUID()})).status,201);
+  const admin = (action,cookie="")=>mf.dispatchFetch(origin+"/api/admin/licenses",{
+    method:"POST",headers:{"Content-Type":"application/json",cookie},body:JSON.stringify({action})
+  });
+  assert.equal((await admin("list")).status,401);
+  const login=await post("/api/admin/licenses",{action:"login",password:"fixture-password"});
+  assert.equal(login.status,200);
+  const header=login.headers.get("set-cookie");
+  assert.match(header,/HttpOnly/i);
+  assert.match(header,/Secure/i);
+  const cookie=header.split(";")[0];
+  assert.equal((await admin("list",cookie+"x")).status,401);
+  const list=await admin("list",cookie);
+  assert.equal(list.status,200);
+  const result=await list.json();
+  assert.equal(result.rows.length,1);
+  assert.equal(result.rows[0].devices,1);
+  assert.ok(!JSON.stringify(result).includes("private"));
+  const logout=await admin("logout",cookie);
+  assert.match(logout.headers.get("set-cookie"),/Max-Age=0/i);
   assert.equal((await post("/api/qpay/check",{demoConfirm:true})).status,403);
   for (const planId of ["lens","dive"]) for (const period of ["1m","6m","1y"]) {
     const receipt=await create(planId,period);
