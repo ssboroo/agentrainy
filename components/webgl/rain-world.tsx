@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, Lightformer, MeshTransmissionMaterial } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { sceneState } from "@/lib/scene-state";
-import { skyFragment, skyVertex } from "./shaders";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { cachedMaxScroll, invalidateSceneLayout, sceneState, syncSceneFromDom } from "@/lib/scene-state";
+import { glassFragment, glassVertex } from "./shaders";
 
 const CAMERA_KEYS = [
   { t: 0, pos: new THREE.Vector3(0.04, 0.06, 7.7), look: new THREE.Vector3(0.12, 0.02, 0) },
@@ -34,7 +34,7 @@ function seeded(i: number, salt: number) {
   return x - Math.floor(x);
 }
 
-function createTeardropGeometry(scale = 1, radialSegments = 96, heightSegments = 80) {
+function createTeardropGeometry(scale = 1, radialSegments = 40, heightSegments = 32) {
   const pts: THREE.Vector2[] = [];
   const belly = 0.98 * scale;
   for (let i = 0; i <= heightSegments; i += 1) {
@@ -51,57 +51,77 @@ function createTeardropGeometry(scale = 1, radialSegments = 96, heightSegments =
   return geo;
 }
 
+function placeGeometry(
+  geometry: THREE.BufferGeometry,
+  position?: [number, number, number],
+  rotation?: [number, number, number],
+  scale?: [number, number, number] | number,
+) {
+  const geo = geometry.clone();
+  if (scale !== undefined) {
+    if (typeof scale === "number") geo.scale(scale, scale, scale);
+    else geo.scale(scale[0], scale[1], scale[2]);
+  }
+  if (rotation) {
+    geo.rotateX(rotation[0]);
+    geo.rotateY(rotation[1]);
+    geo.rotateZ(rotation[2]);
+  }
+  if (position) geo.translate(position[0], position[1], position[2]);
+  return geo;
+}
+
+function mergePlaced(parts: THREE.BufferGeometry[]) {
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((part) => part.dispose());
+  if (!merged) throw new Error("Failed to merge glass geometry");
+  merged.computeVertexNormals();
+  return merged;
+}
+
+function glassUniforms(tint: string, attenuation: string, thickness: number, opacity: number, wobble: number) {
+  return {
+    uTime: { value: 0 },
+    uThickness: { value: thickness },
+    uOpacity: { value: opacity },
+    uWobble: { value: wobble },
+    uTint: { value: new THREE.Color(tint) },
+    uAttenuation: { value: new THREE.Color(attenuation) },
+  };
+}
+
 function LiquidGlass({
   tint = "#eef6ff",
   thickness = 1.2,
   attenuation = "#3B82F6",
+  opacity = 0.94,
+  wobble = 1,
 }: {
   tint?: string;
   thickness?: number;
   attenuation?: string;
+  opacity?: number;
+  wobble?: number;
 }) {
-  return (
-    <MeshTransmissionMaterial
-      backside
-      samples={sceneState.mobile ? 5 : 8}
-      resolution={sceneState.mobile ? 256 : 512}
-      transmission={1}
-      thickness={thickness}
-      roughness={0.045}
-      ior={1.38}
-      chromaticAberration={0.018}
-      anisotropy={0.08}
-      distortion={0.04}
-      distortionScale={0.18}
-      temporalDistortion={0.02}
-      color={tint}
-      attenuationColor={attenuation}
-      attenuationDistance={1.85}
-      clearcoat={1}
-      clearcoatRoughness={0.04}
-      envMapIntensity={1.35}
-      depthWrite
-    />
+  const mat = useRef<THREE.ShaderMaterial>(null);
+  const uniforms = useMemo(
+    () => glassUniforms(tint, attenuation, thickness, opacity, wobble),
+    [tint, attenuation, thickness, opacity, wobble],
   );
-}
 
-function waterBeadMaterial() {
+  useFrame(({ clock }) => {
+    if (!mat.current) return;
+    mat.current.uniforms.uTime.value = sceneState.reducedMotion ? 0 : clock.elapsedTime;
+  });
+
   return (
-    <meshPhysicalMaterial
-      color="#7eb6ff"
-      roughness={0.035}
-      metalness={0}
-      transmission={0.78}
-      thickness={0.42}
-      ior={1.333}
-      clearcoat={1}
-      clearcoatRoughness={0.03}
-      attenuationColor="#2563EB"
-      attenuationDistance={0.55}
-      envMapIntensity={1.55}
-      specularIntensity={1}
+    <shaderMaterial
+      ref={mat}
+      vertexShader={glassVertex}
+      fragmentShader={glassFragment}
+      uniforms={uniforms}
       transparent
-      depthWrite={false}
+      depthWrite
     />
   );
 }
@@ -113,6 +133,46 @@ function StudioReady() {
       sceneState.webglReady = false;
     };
   }, []);
+  return null;
+}
+
+function SceneSync() {
+  const lastY = useRef(0);
+
+  useFrame(() => {
+    const y = window.scrollY;
+    const maxScroll = cachedMaxScroll();
+    const delta = y - lastY.current;
+    lastY.current = y;
+    sceneState.scroll = Math.min(1, Math.max(0, y / maxScroll));
+    sceneState.velocity *= 0.86;
+    if (Math.abs(delta) > 0.2) {
+      sceneState.velocity = Math.max(-60, Math.min(60, delta * 0.45));
+      sceneState.spinTarget += delta * 0.0055;
+      sceneState.splashEnergy = Math.min(1.6, sceneState.splashEnergy + Math.abs(delta) * 0.014);
+    }
+    sceneState.splashEnergy = Math.max(0, sceneState.splashEnergy - 0.02);
+    syncSceneFromDom();
+  });
+
+  return null;
+}
+
+function DemandInvalidator({ active }: { active: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    if (!active) return;
+    const kick = () => invalidate();
+    kick();
+    window.addEventListener("scroll", kick, { passive: true });
+    window.addEventListener("resize", kick);
+    return () => {
+      window.removeEventListener("scroll", kick);
+      window.removeEventListener("resize", kick);
+    };
+  }, [active, invalidate]);
+
   return null;
 }
 
@@ -141,61 +201,6 @@ function CameraRig() {
   return null;
 }
 
-function SkyBackdrop() {
-  const mat = useRef<THREE.ShaderMaterial>(null);
-  useFrame(({ clock }) => {
-    if (!mat.current) return;
-    mat.current.uniforms.uTime.value = sceneState.reducedMotion ? 0 : clock.elapsedTime;
-    mat.current.uniforms.uScroll.value = sceneState.scroll;
-    mat.current.uniforms.uPointer.value.set(sceneState.pointerX, sceneState.pointerY);
-    mat.current.uniforms.uDive.value = sceneState.morphDive;
-    mat.current.uniforms.uLens.value = sceneState.morphLens;
-  });
-
-  return (
-    <mesh position={[0, 0, -14]} scale={[36, 24, 1]}>
-      <planeGeometry args={[1, 1]} />
-      <shaderMaterial
-        ref={mat}
-        vertexShader={skyVertex}
-        fragmentShader={skyFragment}
-        uniforms={{
-          uTime: { value: 0 },
-          uScroll: { value: 0 },
-          uPointer: { value: new THREE.Vector2() },
-          uDive: { value: 0 },
-          uLens: { value: 0 },
-        }}
-        depthWrite={false}
-      />
-    </mesh>
-  );
-}
-
-function StudioEnvironment() {
-  return (
-    <Environment resolution={256} environmentIntensity={1.15}>
-      <Lightformer intensity={4.2} rotation-x={Math.PI / 2} position={[0, 6, -8]} scale={[12, 12, 1]} color="#ffffff" />
-      <Lightformer intensity={2.1} rotation-y={Math.PI / 2} position={[-6, 1.2, -1]} scale={[18, 1.1, 1]} color="#dbeafe" />
-      <Lightformer intensity={2.6} rotation-y={-Math.PI / 2} position={[8, 1.4, 0]} scale={[18, 1.4, 1]} color="#ffffff" />
-      <Lightformer intensity={1.2} position={[0, -4, 4]} scale={[10, 4, 1]} color="#93c5fd" />
-      <Lightformer form="ring" intensity={1.45} scale={7} position={[1.5, 2.2, 5]} color="#ffffff" />
-    </Environment>
-  );
-}
-
-function SceneLights() {
-  return (
-    <>
-      <ambientLight intensity={0.48} />
-      <directionalLight position={[4.4, 6.6, 3.4]} intensity={1.85} color="#ffffff" />
-      <directionalLight position={[-4.8, 2.1, 2.6]} intensity={0.82} color="#bfdbfe" />
-      <spotLight position={[2.2, 5.4, 4.2]} intensity={16} angle={0.42} penumbra={0.75} color="#ffffff" />
-      <pointLight position={[1.6, 2.4, 4.8]} intensity={8} distance={14} color="#ffffff" />
-    </>
-  );
-}
-
 function logoOffset() {
   const mobile = sceneState.mobile;
   if (sceneState.focus === "dive") return { x: mobile ? 0.92 : -3.16, y: mobile ? -1.28 : 1.62 };
@@ -218,66 +223,19 @@ function formedWeight() {
   };
 }
 
-const RAIN_COUNT_DESKTOP = 56;
-const RAIN_COUNT_MOBILE = 22;
-const ORBIT_COUNT_DESKTOP = 64;
-const ORBIT_COUNT_MOBILE = 28;
+const DROPLET_COUNT_DESKTOP = 48;
+const DROPLET_COUNT_MOBILE = 28;
 
-function AmbientRain({ count }: { count: number }) {
+function MicroDroplets({ count }: { count: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const drops = useMemo(() => {
-    return Array.from({ length: count }, (_, i) => {
-      const side = seeded(i, 4) > 0.5 ? 1 : -1;
-      const inward = seeded(i, 5) > 0.72;
-      return {
-        x: side * THREE.MathUtils.lerp(inward ? 1.6 : 3.1, 8.6, seeded(i, 1)),
-        y: THREE.MathUtils.lerp(-6.4, 6.4, seeded(i, 2)),
-        z: THREE.MathUtils.lerp(-4.6, 1.1, seeded(i, 3)),
-        scale: THREE.MathUtils.lerp(0.028, 0.058, seeded(i, 6)),
-        speed: THREE.MathUtils.lerp(1.05, 2.55, seeded(i, 7)),
-        phase: seeded(i, 8) * Math.PI * 2,
-      };
-    });
-  }, [count]);
-
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const flow = useRef(0);
-
-  useFrame(({ clock }, rawDelta) => {
-    const dt = Math.min(0.05, rawDelta);
-    const motion = sceneState.reducedMotion ? 0.18 : 1;
-    flow.current += dt * motion * (1 + Math.min(1.1, Math.abs(sceneState.velocity) * 0.04));
-    if (!mesh.current) return;
-    const t = sceneState.reducedMotion ? 0 : clock.elapsedTime;
-    for (let i = 0; i < count; i += 1) {
-      const drop = drops[i];
-      let y = drop.y - flow.current * drop.speed;
-      while (y < -6.4) y += 12.8;
-      dummy.position.set(drop.x + Math.sin(t * 0.45 + drop.phase) * 0.04, y, drop.z);
-      dummy.rotation.set(0.12, drop.phase, 0.06);
-      dummy.scale.set(drop.scale, drop.scale * 1.48, drop.scale);
-      dummy.updateMatrix();
-      mesh.current.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.current.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      <sphereGeometry args={[1, 24, 18]} />
-      {waterBeadMaterial()}
-    </instancedMesh>
-  );
-}
-
-function OrbitDroplets({ count }: { count: number }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
+  const mat = useRef<THREE.ShaderMaterial>(null);
   const field = useMemo(() => {
     return Array.from({ length: count }, (_, i) => {
       const ring = 1.22 + (i % 4) * 0.08;
       const angle = (i / count) * Math.PI * 2 + seeded(i, 9) * 0.28;
+      const side = seeded(i, 4) > 0.5 ? 1 : -1;
       return {
-        rainX: (seeded(i, 11) * 2 - 1) * 8.4,
+        rainX: i % 3 === 0 ? side * THREE.MathUtils.lerp(2.4, 8.4, seeded(i, 1)) : (seeded(i, 11) * 2 - 1) * 8.4,
         rainY: (seeded(i, 12) * 2 - 1) * 7.2,
         rainZ: -3.8 + seeded(i, 13) * 4.4,
         speed: 0.7 + seeded(i, 14) * 1.2,
@@ -294,6 +252,7 @@ function OrbitDroplets({ count }: { count: number }) {
   const flow = useRef(0);
   const smooth = useRef({ studio: 1, dive: 0, lens: 0, rain: 0 });
   const offset = useRef({ x: 3.02, y: 1.08 });
+  const uniforms = useMemo(() => glassUniforms("#dbeafe", "#2563EB", 0.55, 0.9, 0), []);
 
   useFrame(({ clock }, rawDelta) => {
     const dt = Math.min(0.05, rawDelta);
@@ -335,12 +294,20 @@ function OrbitDroplets({ count }: { count: number }) {
       mesh.current.setMatrixAt(i, dummy.matrix);
     }
     mesh.current.instanceMatrix.needsUpdate = true;
+    if (mat.current) mat.current.uniforms.uTime.value = t;
   });
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      <sphereGeometry args={[1, 22, 16]} />
-      {waterBeadMaterial()}
+      <sphereGeometry args={[1, 8, 6]} />
+      <shaderMaterial
+        ref={mat}
+        vertexShader={glassVertex}
+        fragmentShader={glassFragment}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+      />
     </instancedMesh>
   );
 }
@@ -349,27 +316,48 @@ function GlassEmblems() {
   const studio = useRef<THREE.Group>(null);
   const dive = useRef<THREE.Group>(null);
   const lens = useRef<THREE.Group>(null);
-  const dropGeo = useMemo(() => createTeardropGeometry(0.92, 128, 96), []);
-  const diveDrop = useMemo(() => createTeardropGeometry(0.52, 96, 72), []);
-  const diveRing = useMemo(() => new THREE.TorusGeometry(0.98, 0.155, 48, 160), []);
-  const diveWave = useMemo(() => new THREE.CapsuleGeometry(0.042, 0.2, 10, 20), []);
-  const lensOuter = useMemo(() => new THREE.TorusGeometry(0.9, 0.145, 48, 160), []);
-  const lensInner = useMemo(() => new THREE.TorusGeometry(0.54, 0.1, 40, 128), []);
-  const lensCrescent = useMemo(() => new THREE.TorusGeometry(0.9, 0.145, 32, 64, Math.PI * 0.5), []);
-  const lensBead = useMemo(() => new THREE.SphereGeometry(0.12, 40, 28), []);
+  const dropGeo = useMemo(() => createTeardropGeometry(0.92, 40, 32), []);
+  const diveGeo = useMemo(() => {
+    const ring = new THREE.TorusGeometry(0.98, 0.155, 20, 36);
+    const drop = createTeardropGeometry(0.52, 32, 24);
+    const wave = new THREE.CapsuleGeometry(0.042, 0.2, 4, 10);
+    const merged = mergePlaced([
+      placeGeometry(ring),
+      placeGeometry(drop, [0, -0.04, 0.12]),
+      placeGeometry(wave, [-0.14, -0.18, 0.28], [0, 0, 0.55]),
+      placeGeometry(wave, [0.02, -0.12, 0.28], [0, 0, 0.42], [1, 1.35, 1]),
+      placeGeometry(wave, [0.18, -0.16, 0.28], [0, 0, 0.5]),
+    ]);
+    ring.dispose();
+    drop.dispose();
+    wave.dispose();
+    return merged;
+  }, []);
+  const lensGeo = useMemo(() => {
+    const outer = new THREE.TorusGeometry(0.9, 0.145, 20, 36);
+    const inner = new THREE.TorusGeometry(0.54, 0.1, 16, 28);
+    const crescent = new THREE.TorusGeometry(0.9, 0.145, 12, 16, Math.PI * 0.5);
+    const bead = new THREE.SphereGeometry(0.12, 12, 10);
+    const merged = mergePlaced([
+      placeGeometry(outer),
+      placeGeometry(inner),
+      placeGeometry(crescent, undefined, [0, 0, -0.7]),
+      placeGeometry(bead, [0.14, 0.18, 0.16]),
+    ]);
+    outer.dispose();
+    inner.dispose();
+    crescent.dispose();
+    bead.dispose();
+    return merged;
+  }, []);
 
   useLayoutEffect(() => {
     return () => {
       dropGeo.dispose();
-      diveDrop.dispose();
-      diveRing.dispose();
-      diveWave.dispose();
-      lensOuter.dispose();
-      lensInner.dispose();
-      lensCrescent.dispose();
-      lensBead.dispose();
+      diveGeo.dispose();
+      lensGeo.dispose();
     };
-  }, [dropGeo, diveDrop, diveRing, diveWave, lensOuter, lensInner, lensCrescent, lensBead]);
+  }, [dropGeo, diveGeo, lensGeo]);
 
   useFrame(({ clock }) => {
     const t = sceneState.reducedMotion ? 0 : clock.elapsedTime;
@@ -408,99 +396,86 @@ function GlassEmblems() {
         </mesh>
       </group>
       <group ref={dive}>
-        <mesh geometry={diveRing}>
+        <mesh geometry={diveGeo}>
           <LiquidGlass tint="#eef6ff" thickness={0.95} attenuation="#1D4ED8" />
-        </mesh>
-        <mesh geometry={diveDrop} position={[0, -0.04, 0.12]}>
-          <LiquidGlass tint="#f5f9ff" thickness={0.82} attenuation="#3B82F6" />
-        </mesh>
-        <mesh geometry={diveWave} position={[-0.14, -0.18, 0.28]} rotation={[0, 0, 0.55]}>
-          <LiquidGlass tint="#dbeafe" thickness={0.28} attenuation="#1D4ED8" />
-        </mesh>
-        <mesh geometry={diveWave} position={[0.02, -0.12, 0.28]} rotation={[0, 0, 0.42]} scale={[1, 1.35, 1]}>
-          <LiquidGlass tint="#dbeafe" thickness={0.28} attenuation="#1D4ED8" />
-        </mesh>
-        <mesh geometry={diveWave} position={[0.18, -0.16, 0.28]} rotation={[0, 0, 0.5]}>
-          <LiquidGlass tint="#dbeafe" thickness={0.28} attenuation="#1D4ED8" />
         </mesh>
       </group>
       <group ref={lens}>
-        <mesh geometry={lensOuter}>
+        <mesh geometry={lensGeo}>
           <LiquidGlass tint="#eef6ff" thickness={0.92} attenuation="#2563EB" />
-        </mesh>
-        <mesh geometry={lensInner}>
-          <LiquidGlass tint="#f5f9ff" thickness={0.7} attenuation="#3B82F6" />
-        </mesh>
-        <mesh geometry={lensCrescent} rotation={[0, 0, -0.7]}>
-          <LiquidGlass tint="#dbeafe" thickness={0.78} attenuation="#1D4ED8" />
-        </mesh>
-        <mesh geometry={lensBead} position={[0.14, 0.18, 0.16]}>
-          <meshPhysicalMaterial
-            color="#f8fbff"
-            roughness={0.035}
-            metalness={0}
-            transmission={0.88}
-            thickness={0.28}
-            ior={1.4}
-            clearcoat={1}
-            clearcoatRoughness={0.03}
-            attenuationColor="#93C5FD"
-            attenuationDistance={0.7}
-            envMapIntensity={1.4}
-            transparent
-            depthWrite={false}
-          />
         </mesh>
       </group>
     </group>
   );
 }
 
+function pixelRatio(mobile: boolean) {
+  if (typeof window === "undefined") return 1;
+  return Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
+}
+
 export function RainWorld() {
   const [mobile, setMobile] = useState(false);
+  const [dpr, setDpr] = useState(1);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
       const isMobile = window.innerWidth < 768;
       sceneState.mobile = isMobile;
+      sceneState.reducedMotion = motion.matches;
       setMobile(isMobile);
+      setDpr(pixelRatio(isMobile));
+      setReduced(motion.matches);
+      setPaused(document.hidden || motion.matches);
     };
     const onPointer = (event: PointerEvent) => {
       sceneState.pointerX = (event.clientX / window.innerWidth) * 2 - 1;
       sceneState.pointerY = (event.clientY / window.innerHeight) * 2 - 1;
     };
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    sceneState.reducedMotion = media.matches;
+    const onVisibility = () => {
+      setPaused(document.hidden || motion.matches);
+    };
+    const onResize = () => {
+      invalidateSceneLayout();
+      update();
+    };
     update();
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointer, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+    motion.addEventListener("change", update);
     return () => {
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      motion.removeEventListener("change", update);
     };
   }, []);
 
-  const rainCount = mobile ? RAIN_COUNT_MOBILE : RAIN_COUNT_DESKTOP;
-  const orbitCount = mobile ? ORBIT_COUNT_MOBILE : ORBIT_COUNT_DESKTOP;
+  const droplets = mobile ? DROPLET_COUNT_MOBILE : DROPLET_COUNT_DESKTOP;
+  const demand = paused || reduced;
 
   return (
     <div className="webgl-stage" data-webgl="active" aria-hidden="true">
       <Canvas
-        dpr={[1, 2]}
+        dpr={dpr}
+        frameloop={demand ? "demand" : "always"}
         camera={{ position: [0.04, 0.06, 7.7], fov: 38, near: 0.1, far: 60 }}
         gl={{
-          antialias: true,
+          antialias: false,
           alpha: true,
           powerPreference: "high-performance",
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          stencil: false,
+          depth: true,
         }}
         onCreated={({ gl }) => {
-          gl.setClearColor("#F4F7FB", 1);
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.08;
+          gl.setClearColor("#F4F7FB", 0);
           gl.outputColorSpace = THREE.SRGBColorSpace;
           const canvas = gl.domElement;
+          (window as Window & { __rainyRenderer?: THREE.WebGLRenderer }).__rainyRenderer = gl;
           const onLost = (event: Event) => {
             event.preventDefault();
             sceneState.webglReady = false;
@@ -509,12 +484,10 @@ export function RainWorld() {
         }}
       >
         <StudioReady />
+        <SceneSync />
+        <DemandInvalidator active={demand && !paused} />
         <CameraRig />
-        <StudioEnvironment />
-        <SceneLights />
-        <SkyBackdrop />
-        <AmbientRain count={rainCount} />
-        <OrbitDroplets count={orbitCount} />
+        <MicroDroplets count={droplets} />
         <GlassEmblems />
       </Canvas>
     </div>

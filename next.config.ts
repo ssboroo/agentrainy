@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // Disabled: Cache Components hang page rendering on Cloudflare Workers (500).
   // cacheComponents: true,
   // partialPrefetching: true,
-  transpilePackages: ["three", "@react-three/fiber", "@react-three/drei"],
+  transpilePackages: ["three", "@react-three/fiber"],
   turbopack: {
     rules: {
       "*.css": {

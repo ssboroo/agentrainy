@@ -24,7 +24,7 @@ export default function LicenseNoticesPage() {
             Нүүр хуудас
           </Link>
         </header>
-        <main className="site-wrap relative z-10 py-20 lg:py-28">
+        <main className="site-wrap relative z-10 py-10 lg:py-12">
           <article className="license-sheet">
             <p className="hero-index">RAINY LENS v1.0.0</p>
             <h1 className="display mt-4 text-3xl font-bold sm:text-4xl">Лицензийн мэдэгдэл</h1>

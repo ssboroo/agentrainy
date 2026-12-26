@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { FitBox } from "@/components/fit-box";
-import { lenisStore } from "@/lib/lenis-store";
 import { RainyDiveMainCard, type DiveCardState, type DivePending } from "./main-card";
 import { RainyDivePill } from "./pill";
 import { RainyDiveSettingsWindow } from "./settings-window";
@@ -72,8 +71,7 @@ export function RainyDiveApp() {
     if (windowMode !== "settings") return;
     const node = document.querySelector("[data-rainydive-settings]");
     if (node instanceof HTMLElement) {
-      if (lenisStore.current) lenisStore.current.scrollTo(node, { offset: -120 });
-      else node.scrollIntoView({ behavior: "smooth", block: "start" });
+      node.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [windowMode]);
 

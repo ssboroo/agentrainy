@@ -25,9 +25,29 @@ export function focusFromScroll(progress: number): SceneFocus {
   return "price";
 }
 
+const sectionCache: Record<string, number> = {};
+let cacheStamp = 0;
+
+export function invalidateSceneLayout() {
+  cacheStamp = 0;
+}
+
 function sectionTop(id: string) {
-  const node = document.getElementById(id);
-  return node ? node.offsetTop : Number.POSITIVE_INFINITY;
+  const now = performance.now();
+  if (now - cacheStamp > 250) {
+    cacheStamp = now;
+    sectionCache.rainydive = document.getElementById("rainydive")?.offsetTop ?? Number.POSITIVE_INFINITY;
+    sectionCache["rainy-lens"] = document.getElementById("rainy-lens")?.offsetTop ?? Number.POSITIVE_INFINITY;
+    sectionCache.download = document.getElementById("download")?.offsetTop ?? Number.POSITIVE_INFINITY;
+    sectionCache.pricing = document.getElementById("pricing")?.offsetTop ?? Number.POSITIVE_INFINITY;
+    sectionCache.maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  }
+  return sectionCache[id] ?? Number.POSITIVE_INFINITY;
+}
+
+export function cachedMaxScroll() {
+  sectionTop("rainydive");
+  return sectionCache.maxScroll || 1;
 }
 
 function blend(value: number, start: number, end: number) {
