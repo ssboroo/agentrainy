@@ -348,7 +348,9 @@ textarea {
 }
 
 .hero-face-wrap {
-  width: 100%;
+  width: min(100%, 436px);
+  max-width: 436px;
+  min-width: 0;
   display: flex;
   justify-content: center;
   transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -358,6 +360,7 @@ textarea {
 .hero-face-shell {
   position: relative;
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -375,12 +378,17 @@ textarea {
 }
 
 .hero-face-inner .frosted-card {
+  width: 436px !important;
+  height: 452px !important;
+  min-height: 452px !important;
   background: linear-gradient(165deg, rgba(240, 248, 255, 0.92) 0%, rgba(250, 253, 255, 0.9) 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.94);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
 .hero-face-inner .lens-panel {
+  width: 436px;
+  height: 452px;
   border: 1.5px solid rgba(255, 255, 255, 0.94);
 }
 
@@ -397,44 +405,51 @@ textarea {
   transform-origin: center;
 }
 
+.hero-face-badge-right .lens-mini {
+  width: min(392px, calc(100vw - 48px));
+  transform: scale(0.78);
+  transform-origin: center;
+}
+
 @media (min-width: 980px) {
   .hero-faces-stage {
-    grid-template-columns: auto auto;
+    grid-template-columns: 436px 436px;
     justify-content: center;
     gap: 52px;
     margin-top: 22px;
   }
 
   .hero-face-shell {
-    width: auto;
+    width: 436px;
+    padding-bottom: 54px;
   }
 
   .hero-face-inner {
-    width: auto;
+    width: 436px;
   }
 
   .hero-face-left {
-    transform: perspective(1400px) rotateY(4.5deg) rotateZ(-1.5deg) scale(0.88);
+    transform: perspective(1400px) rotateY(4.5deg) rotateZ(-1.5deg) scale(0.92);
     transform-origin: center top;
   }
 
   .hero-face-right {
-    transform: perspective(1400px) rotateY(-4.5deg) rotateZ(1.5deg) scale(0.86);
+    transform: perspective(1400px) rotateY(-4.5deg) rotateZ(1.5deg) scale(0.92);
     transform-origin: center top;
   }
 
   .hero-face-left:hover {
-    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.9) translateY(-4px);
+    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.94) translateY(-4px);
   }
 
   .hero-face-right:hover {
-    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.88) translateY(-4px);
+    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.94) translateY(-4px);
   }
 
   .hero-face-badge-left {
     position: absolute;
-    left: -26px;
-    bottom: -24px;
+    left: -18px;
+    bottom: 0;
     margin-top: 0;
   }
 
@@ -445,9 +460,14 @@ textarea {
 
   .hero-face-badge-right {
     position: absolute;
-    right: -20px;
-    bottom: -22px;
+    right: -10px;
+    bottom: 0;
     margin-top: 0;
+  }
+
+  .hero-face-badge-right .lens-mini {
+    transform: scale(0.76);
+    transform-origin: right bottom;
   }
 }
 
@@ -1651,23 +1671,6 @@ textarea {
     margin-top: 48px;
     gap: 64px;
     align-items: start;
-  }
-
-  /* Equal rendered heights: 428px * 0.95 ≈ 452px * 0.90 ≈ 407px */
-  .hero-face-left {
-    transform: perspective(1400px) rotateY(4.5deg) rotateZ(-1.5deg) scale(0.95);
-  }
-
-  .hero-face-right {
-    transform: perspective(1400px) rotateY(-4.5deg) rotateZ(1.5deg) scale(0.9);
-  }
-
-  .hero-face-left:hover {
-    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.97) translateY(-4px);
-  }
-
-  .hero-face-right:hover {
-    transform: perspective(1400px) rotateY(0deg) rotateZ(0deg) scale(0.92) translateY(-4px);
   }
 }
 

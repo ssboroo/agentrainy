@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Check, Download, ShieldCheck } from "lucide-react";
+import { useLatestTags } from "@/lib/use-latest-tags";
 
 const DEMOS = [
   {
     id: "rainydive",
-    badge: "WINDOWS 10 / 11 · v2.1.0",
+    badge: "WINDOWS 10 / 11",
     name: "RAINYDIVE",
     tagline: "Монгол хэлээр ярьж Windows удирдах оффлайн агент",
     href: "/api/download?product=rainydive",
@@ -19,7 +19,7 @@ const DEMOS = [
   },
   {
     id: "rainy-lens",
-    badge: "WINDOWS 10 / 11 · v1.0.0",
+    badge: "WINDOWS 10 / 11",
     name: "RAINY LENS",
     tagline: "Дурын программын цэсийг шууд монгол болгох давхарга",
     href: "/api/download?product=rainy-lens",
@@ -31,35 +31,6 @@ const DEMOS = [
     ],
   },
 ];
-
-/** Live latest release tags from GitHub (via /api/download?meta=1); falls back to the bundled labels. */
-function useLatestTags() {
-  const [tags, setTags] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let alive = true;
-    Promise.all(
-      ["rainydive", "rainy-lens"].map(async (product) => {
-        try {
-          const res = await fetch("/api/download?product=" + product + "&meta=1");
-          if (!res.ok) return null;
-          const data = (await res.json()) as { tag?: string | null; source?: string };
-          return data.tag && data.source === "asset" ? ([product, data.tag] as const) : null;
-        } catch {
-          return null;
-        }
-      }),
-    ).then((entries) => {
-      if (!alive) return;
-      const next: Record<string, string> = {};
-      for (const entry of entries) if (entry) next[entry[0]] = entry[1];
-      setTags(next);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return tags;
-}
 
 export function DemoDownload() {
   const latestTags = useLatestTags();

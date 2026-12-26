@@ -29,7 +29,7 @@ export const PLANS: Plan[] = [
   {
     id: "lens",
     name: "RAINY LENS",
-    badge: "v1.0.0 · Бэлэн",
+    badge: "Бэлэн",
     summary: "Windows UI дээр монгол шошго тавина.",
     features: [
       "Шууд татах .exe",
@@ -43,7 +43,7 @@ export const PLANS: Plan[] = [
   {
     id: "dive",
     name: "RAINYDIVE",
-    badge: "v2.1.0 · Урьдчилсан захиалга",
+    badge: "Урьдчилсан захиалга",
     summary: "Офлайн монгол дуут агент.",
     features: [
       "Урьдчилсан захиалга",
