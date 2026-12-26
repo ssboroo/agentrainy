@@ -1,42 +1,68 @@
-import { authorized, issuerConfig } from "@/lib/license-admin";
+import { authorized, issuerConfig, licenseDays } from "@/lib/license-admin";
 import { isPeriodId } from "@/lib/pricing";
 
 function reply(body: object, status: number) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
+// Best-effort per-isolate backoff for the password form.
+const attempts = new Map<string, { count: number; until: number }>();
+
 export async function POST(request: Request) {
   const config = issuerConfig();
   if (!config) return reply({ error: "Лицензийн холболт тохируулаагүй байна." }, 503);
-  if (!authorized(request.headers.get("authorization"), config.admin)) {
-    return reply({ error: "Админ эрх баталгаажаагүй." }, 401);
+  const ip = request.headers.get("cf-connecting-ip") || "local";
+  const now = Date.now();
+  const failed = attempts.get(ip);
+  if (failed && failed.until > now && failed.count >= 6) {
+    return reply({ error: "Нэг минутын дараа дахин оролдоно уу." }, 429);
   }
-  const data = await request.json().catch(() => null);
+  const data = request.headers.get("content-type")?.split(";")[0] === "application/json"
+    ? await request.json().catch(() => null) : null;
+  const bearer = request.headers.get("authorization");
+  const password = config.native ? data?.password : bearer?.startsWith("Bearer ") ? bearer.slice(7) : data?.password;
+  if (!authorized(password, config.password)) {
+    if (failed && failed.until > now) failed.count++;
+    else {
+      if (attempts.size >= 2048) attempts.delete(attempts.keys().next().value!);
+      attempts.set(ip, { count: 1, until: now + 60000 });
+    }
+    return reply({ error: "Админ нууц үг буруу байна." }, 401);
+  }
+  attempts.delete(ip);
   const name = typeof data?.customer_name === "string" ? data.customer_name.trim() : "";
   if (!name || name.length > 100 || !["rainydive", "rainy-lens"].includes(data.product) ||
-      !isPeriodId(data.plan) || typeof data.request_id !== "string" || !/^[a-f0-9-]{36}$/i.test(data.request_id ?? "")) {
+      !isPeriodId(data.plan) || typeof data.request_id !== "string" || !/^[a-f0-9-]{36}$/i.test(data.request_id)) {
     return reply({ error: "Мэдээллээ шалгана уу." }, 400);
+  }
+  const payload = { customer_name: name, product: data.product, plan: data.plan };
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (config.native) headers.set("X-Admin-Key", config.key);
+  else {
+    headers.set("Authorization", "Bearer " + config.key);
+    headers.set("Idempotency-Key", data.request_id);
   }
   try {
     const res = await fetch(config.url, {
-      method: "POST",
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-      headers: {
-        Authorization: "Bearer " + config.token,
-        "Content-Type": "application/json",
-        "Idempotency-Key": data.request_id,
-      },
-      body: JSON.stringify({ customer_name: name, product: data.product, plan: data.plan }),
+      method: "POST", redirect: "error", cache: "no-store",
+      signal: AbortSignal.timeout(12000), headers,
+      body: JSON.stringify(config.native ? {
+        ...payload, days: licenseDays(data.plan), max_devices: 1,
+      } : payload),
     });
+    if (res.status === 401 || res.status === 403) {
+      return reply({ error: "Лицензийн сервер сайтын хүсэлтийг зөвшөөрсөнгүй. Хоёр Worker-ийн холболтыг шалгана уу." }, 502);
+    }
     const result = res.ok ? await res.json() : null;
-    if (result?.ok === true && typeof result.license_key === "string" &&
-        /^RAINY-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(result.license_key)) {
-      return reply({ license_key: result.license_key }, 201);
+    const license = config.native ? result?.license : result;
+    if (result?.ok === true && typeof license?.license_key === "string" &&
+        /^RAINY-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(license.license_key) &&
+        (!config.native || (license.product === data.product && Number.isSafeInteger(license.expires_at) &&
+          license.expires_at > now / 1000))) {
+      return reply({ license_key: license.license_key, expires_at: license.expires_at }, 201);
     }
   } catch {
-    // Never forward credentials, upstream errors or unverified keys.
+    // An interrupted POST may have succeeded. Never retry issuance automatically.
   }
   return reply({ error: "Лиценз үүссэн эсэхийг баталгаажуулж чадсангүй. Дахин оролдохоос өмнө серверийн бүртгэлийг шалгана уу." }, 502);
 }

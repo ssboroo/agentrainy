@@ -77,19 +77,25 @@ RAINY LENS Apache-2.0 notices: `/license-notices`.
 
 ## License administration at /admin
 
-The storefront supports two deployment options. Configure the Cloudflare Worker
+The storefront supports a dashboard redirect, the production Worker and a custom adapter. Configure the Cloudflare Worker
 `agent-rainy-studio` and deploy the settings to production.
 
 1. To use the existing protected dashboard, set `LICENSE_ADMIN_URL` to its
    full HTTPS URL. This takes precedence. Use a trusted dashboard with its own
    access control. Never include credentials or a URL that redirects back here.
-2. For the embedded form, configure `LICENSE_ISSUE_URL` with an HTTPS issuance
+2. The production form uses the existing `ADMIN_PASSWORD` and `ADMIN_API_KEY`
+   secrets on agent-rainy-studio. Only the server sends the key, via X-Admin-Key
+   to rainydive-license-api.ssboroostore.workers.dev/v1/admin/licenses.
+   It requests one device and a calendar period converted to days in UTC.
+   The key and expiry come from the nested license object. Check the D1
+   licenses table before retrying a timed-out request.
+3. For an alternative deployment without those secrets, configure `LICENSE_ISSUE_URL` with an HTTPS issuance
    endpoint and two distinct Worker secrets. `LICENSE_ISSUE_TOKEN` is used only
    by the server. `LICENSE_ADMIN_TOKEN` is a random operator credential of at
    least 32 characters (generate with `openssl rand -hex 32`). Do not use a
    public environment variable for either secret.
 
-The embedded adapter requires the following contract. Check the issuer's
+The custom adapter alone requires the following contract. Check the issuer's
 implementation before enabling it. The current desktop app's activation
 endpoint is not an issuance endpoint.
 

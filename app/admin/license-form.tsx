@@ -9,6 +9,7 @@ export function LicenseForm({ enabled }: { enabled: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [key, setKey] = useState("");
+  const [expires, setExpires] = useState("");
   const requestId = useRef("");
 
   async function issue(event: FormEvent<HTMLFormElement>) {
@@ -24,14 +25,17 @@ export function LicenseForm({ enabled }: { enabled: boolean }) {
       const res = await fetch("/api/admin/licenses", {
         method: "POST",
         redirect: "error",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + String(data.get("admin")).trim() },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customer_name: data.get("customer"), product: data.get("product"),
+          password: data.get("admin"), customer_name: data.get("customer"), product: data.get("product"),
           plan: data.get("plan"), request_id: requestId.current,
         }),
       });
       const result = await res.json();
-      if (res.ok && result.license_key) setKey(result.license_key);
+      if (res.ok && result.license_key) {
+        setExpires(result.expires_at ? new Date(result.expires_at * 1000).toLocaleString("mn-MN") : "");
+        setKey(result.license_key);
+      }
       else setError(result.error || "Хүсэлт амжилтгүй боллоо.");
     } catch {
       setError("Холболт тасарлаа. Дахин оролдохоос өмнө лиценз үүссэн эсэхийг шалгана уу.");
@@ -43,6 +47,7 @@ export function LicenseForm({ enabled }: { enabled: boolean }) {
   if (key) return (
     <div role="status" className="space-y-5">
       <p>Лиценз үүслээ. Түлхүүрээ хуулж хадгална уу.</p>
+      {expires && <p>Дуусах хугацаа · {expires}</p>}
       <code className="block select-all rounded-xl bg-blue-50 p-4 text-center font-bold">{key}</code>
       <button type="button" className="font-bold text-blue-700" onClick={() => {
         requestId.current = "";
@@ -66,7 +71,7 @@ export function LicenseForm({ enabled }: { enabled: boolean }) {
             {PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select></label>
         </div>
-        <label>Админ түлхүүр<input className={field} type="password" name="admin" required minLength={32} /></label>
+        <label>Админ нууц үг<input className={field} type="password" name="admin" autoComplete="current-password" required /></label>
         {error && <p role="alert" className="text-red-800">{error}</p>}
         <button type="submit" className="rounded-xl bg-[#071337] p-4 text-white disabled:cursor-not-allowed">
           {busy ? "Хүсэлт илгээж байна…" : "Лиценз үүсгэх"}
