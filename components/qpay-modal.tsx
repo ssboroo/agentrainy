@@ -160,7 +160,7 @@ function QPayModalInner() {
             <p className="text-sm text-ink-soft">Лицензийн түлхүүр {email} хаягт бүртгэгдлээ.</p>
             <div className="license-key">{paid.licenseKey}</div>
             {paid.downloadLens ? (
-              <a href="/api/download?product=rainy-lens" className="btn-primary w-full">
+              <a href="/api/download?product=rainy-lens" className="btn-ink w-full">
                 RAINY LENS{latestTags["rainy-lens"] ? " " + latestTags["rainy-lens"] : ""} татах (.exe)
               </a>
             ) : null}
@@ -198,7 +198,7 @@ function QPayModalInner() {
             </div>
             <button
               type="button"
-              className="btn-primary mt-5 w-full"
+              className="btn-ink mt-5 w-full"
               onClick={() => void checkPayment()}
               disabled={loading}
             >
@@ -235,7 +235,7 @@ function QPayModalInner() {
                 </label>
               </>
             ) : null}
-            <button type="submit" className="btn-primary w-full" disabled={loading}>
+            <button type="submit" className="btn-ink w-full" disabled={loading}>
               {loading ? "Үүсгэж байна…" : "QPay нэхэмжлэх үүсгэх"}
             </button>
           </form>

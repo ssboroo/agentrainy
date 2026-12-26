@@ -17,7 +17,7 @@ export function RainyLensDemo() {
             </p>
           </div>
           <div className="stage-download-row stage-download-end">
-            <a href="/api/download?product=rainy-lens" download className="btn-primary">
+            <a href="/api/download?product=rainy-lens" download className="btn-ink">
               <Download className="h-4 w-4" />
               <span>RAINY LENS татах · 3 хоног үнэгүй</span>
             </a>

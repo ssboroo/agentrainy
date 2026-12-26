@@ -69,7 +69,7 @@ export function DemoDownload() {
               ))}
             </ul>
             <div className="download-card-footer">
-              <a href={item.href} download className="btn-primary download-btn">
+              <a href={item.href} download className="btn-ink download-btn">
                 <Download className="h-4 w-4" />
                 <span>{item.button}</span>
               </a>

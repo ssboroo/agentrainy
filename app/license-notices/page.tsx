@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer } from "@/components/footer";
 import { RainyLogo } from "@/components/logo";
+import { RainCanvas } from "@/components/webgl/rain-canvas";
 import { SmoothScroll } from "@/components/smooth-scroll";
 
 export const metadata: Metadata = {
@@ -13,8 +14,9 @@ export default function LicenseNoticesPage() {
   return (
     <>
       <SmoothScroll />
+      <RainCanvas />
       <div className="site-canvas min-h-screen">
-        <header className="license-header relative z-10 mx-auto flex max-w-4xl items-center justify-between px-4 pt-6 sm:px-6">
+        <header className="relative z-10 mx-auto flex max-w-4xl items-center justify-between px-4 pt-6 sm:px-6 text-[#0B1220]">
           <Link href="/" aria-label="RAINY нүүр">
             <RainyLogo />
           </Link>

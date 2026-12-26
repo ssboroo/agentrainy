@@ -109,7 +109,7 @@ export function Business() {
           албан ёсны гэрээ байгуулах бол бидэнтэй шууд холбогдоорой.
         </p>
         <div className="hero-actions">
-          <a href="mailto:business@rainy.studio" className="btn-primary">
+          <a href="mailto:business@rainy.studio" className="btn-ink">
             <Mail className="h-4 w-4" />
             <span>business@rainy.studio</span>
           </a>

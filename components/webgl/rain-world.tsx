@@ -20,11 +20,11 @@ import {
 } from "./shaders";
 
 const CAMERA_KEYS = [
-  { t: 0, pos: new THREE.Vector3(0.0, 0.04, 6.55), look: new THREE.Vector3(0.0, 0.02, 0) },
-  { t: 0.28, pos: new THREE.Vector3(-0.12, 0.1, 6.7), look: new THREE.Vector3(0.0, 0.04, 0) },
-  { t: 0.52, pos: new THREE.Vector3(0.12, 0.12, 6.65), look: new THREE.Vector3(0.0, 0.04, 0) },
-  { t: 0.78, pos: new THREE.Vector3(0.0, 0.22, 6.9), look: new THREE.Vector3(0.0, 0.06, 0) },
-  { t: 1, pos: new THREE.Vector3(0.04, 0.28, 7.1), look: new THREE.Vector3(0.0, 0.08, 0) },
+  { t: 0, pos: new THREE.Vector3(0.04, 0.06, 7.7), look: new THREE.Vector3(0.12, 0.02, 0) },
+  { t: 0.28, pos: new THREE.Vector3(-0.08, 0.12, 7.85), look: new THREE.Vector3(-0.12, 0.04, 0) },
+  { t: 0.52, pos: new THREE.Vector3(0.08, 0.14, 7.8), look: new THREE.Vector3(0.12, 0.04, 0) },
+  { t: 0.78, pos: new THREE.Vector3(0.0, 0.28, 8.2), look: new THREE.Vector3(0.0, 0.06, 0) },
+  { t: 1, pos: new THREE.Vector3(0.04, 0.36, 8.45), look: new THREE.Vector3(0.0, 0.08, 0) },
 ];
 
 function lerpCamera(progress: number) {
@@ -80,7 +80,7 @@ function StudioReady() {
 function CameraRig() {
   const targetPos = useRef(new THREE.Vector3());
   const targetLook = useRef(new THREE.Vector3());
-  const currentLook = useRef(new THREE.Vector3(0, 0.02, 0));
+  const currentLook = useRef(new THREE.Vector3(0.12, 0.02, 0));
 
   useFrame(({ camera }) => {
     const { pos, look } = lerpCamera(sceneState.scroll);
@@ -172,7 +172,7 @@ function FineRain({ count }: { count: number }) {
       const z = THREE.MathUtils.lerp(-5, 1.4, Math.pow(seeded(i, 3), 1.2));
       const depth = THREE.MathUtils.clamp((z + 5) / 6.4, 0, 1);
       return {
-        x: (seeded(i, 1) * 2 - 1) * 4.6,
+        x: (seeded(i, 1) * 2 - 1) * 9.2,
         y: THREE.MathUtils.lerp(-6.2, 6.2, seeded(i, 2)),
         z,
         depth,
@@ -209,7 +209,7 @@ function FineRain({ count }: { count: number }) {
     const formed =
       (sceneState.morphStudio + sceneState.morphDive + sceneState.morphLens) *
       (1 - sceneState.morphRain);
-    const fade = 1 - formed * 0.82;
+    const fade = 1 - formed * 0.55;
     if (!mesh.current) return;
     const t = sceneState.reducedMotion ? 0 : clock.elapsedTime;
     for (let i = 0; i < count; i += 1) {
@@ -242,7 +242,10 @@ function FineRain({ count }: { count: number }) {
 }
 
 function logoOffset() {
-  return { x: 0, y: 0.06 };
+  const mobile = sceneState.mobile;
+  if (sceneState.focus === "dive") return { x: mobile ? -0.78 : -2.82, y: mobile ? 1.58 : 1.48 };
+  if (sceneState.focus === "lens") return { x: mobile ? 0.78 : 2.42, y: mobile ? 1.58 : 1.38 };
+  return { x: mobile ? 0.78 : 2.48, y: mobile ? 2.08 : 1.02 };
 }
 
 function MorphCloud({ count }: { count: number }) {
@@ -310,7 +313,7 @@ function MorphCloud({ count }: { count: number }) {
   const smooth = useRef({ studio: 0, dive: 0, lens: 0, rain: 1 });
   const intro = useRef(0);
   const flow = useRef(0);
-  const offset = useRef({ x: 0, y: 0.06 });
+  const offset = useRef({ x: 2.72, y: 1.08 });
 
   useFrame(({ clock }, rawDelta) => {
     const dt = Math.min(0.05, rawDelta);
@@ -346,7 +349,7 @@ function MorphCloud({ count }: { count: number }) {
     uniforms.uPointer.value.set(sceneState.pointerX, sceneState.pointerY);
     uniforms.uOffset.value.set(offset.current.x, offset.current.y, 0.55);
     uniforms.uMobile.value = sceneState.mobile ? 1 : 0;
-    uniforms.uLogoScale.value = sceneState.mobile ? 0.92 : 1.12;
+    uniforms.uLogoScale.value = sceneState.mobile ? 0.5 : 1;
   });
 
   return (
@@ -364,9 +367,9 @@ function MorphCloud({ count }: { count: number }) {
           uRain: { value: 1 },
           uIntro: { value: 1 },
           uPointer: { value: new THREE.Vector2() },
-          uOffset: { value: new THREE.Vector3(0, 0.06, 0.55) },
+          uOffset: { value: new THREE.Vector3(2.72, 1.08, 0.55) },
           uMobile: { value: 0 },
-          uLogoScale: { value: 1.12 },
+          uLogoScale: { value: 1 },
         }}
         transparent
         depthWrite={false}
@@ -450,34 +453,34 @@ function GlassEmblems() {
       studio.current.visible = studioW > 0.04;
       studio.current.rotation.y = t * 0.12 + sceneState.pointerX * 0.16;
       studio.current.position.set(offset.x, offset.y + Math.sin(t * 0.8) * 0.04, 0.55);
-      studio.current.scale.setScalar(sceneState.mobile ? 0.92 : 1.12);
+      studio.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
     }
     if (dive.current) {
       dive.current.visible = diveW > 0.04;
       dive.current.rotation.y = t * 0.1 + sceneState.pointerX * 0.14;
       dive.current.position.set(offset.x, offset.y + Math.sin(t * 0.7) * 0.04, 0.55);
-      dive.current.scale.setScalar(sceneState.mobile ? 0.92 : 1.12);
+      dive.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
     }
     if (lens.current) {
       lens.current.visible = lensW > 0.04;
       lens.current.rotation.z = t * 0.08;
       lens.current.rotation.y = sceneState.pointerX * 0.16;
       lens.current.position.set(offset.x, offset.y + Math.sin(t * 0.75) * 0.04, 0.55);
-      lens.current.scale.setScalar(sceneState.mobile ? 0.92 : 1.12);
+      lens.current.scale.setScalar(sceneState.mobile ? 0.5 : 1);
     }
     if (studioMat.current) {
       studioMat.current.uniforms.uTime.value = t;
-      studioMat.current.uniforms.uOpacity.value = studioW * 0.42;
+      studioMat.current.uniforms.uOpacity.value = studioW * 0.72;
       studioMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
     if (diveMat.current) {
       diveMat.current.uniforms.uTime.value = t;
-      diveMat.current.uniforms.uOpacity.value = diveW * 0.88;
+      diveMat.current.uniforms.uOpacity.value = diveW * 0.74;
       diveMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
     if (lensMat.current) {
       lensMat.current.uniforms.uTime.value = t;
-      lensMat.current.uniforms.uOpacity.value = lensW * 0.88;
+      lensMat.current.uniforms.uOpacity.value = lensW * 0.74;
       lensMat.current.uniforms.uBreath.value = sceneState.reducedMotion ? 0 : 1;
     }
   });
@@ -494,7 +497,7 @@ function GlassEmblems() {
               uTime: { value: 0 },
               uOpacity: { value: 0 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#2563EB") },
+              uTint: { value: new THREE.Color("#1D4ED8") },
             }}
             transparent
             depthWrite={false}
@@ -507,9 +510,9 @@ function GlassEmblems() {
             fragmentShader={emblemFragment}
             uniforms={{
               uTime: { value: 0 },
-              uOpacity: { value: 0.72 },
+              uOpacity: { value: 0.55 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#1D4ED8") },
+              uTint: { value: new THREE.Color("#2563EB") },
             }}
             transparent
             depthWrite={false}
@@ -541,7 +544,7 @@ function GlassEmblems() {
               uTime: { value: 0 },
               uOpacity: { value: 0.22 },
               uBreath: { value: 1 },
-              uTint: { value: new THREE.Color("#93C5FD") },
+              uTint: { value: new THREE.Color("#60A5FA") },
             }}
             transparent
             depthWrite={false}
@@ -573,8 +576,8 @@ function GlassEmblems() {
 function SceneLights() {
   return (
     <>
-      <ambientLight intensity={0.72} />
-      <directionalLight position={[4.2, 6.4, 3.2]} intensity={1.55} color="#ffffff" />
+      <ambientLight intensity={0.7} />
+      <directionalLight position={[4.2, 6.4, 3.2]} intensity={1.5} color="#ffffff" />
       <directionalLight position={[-4.5, 1.8, 2.4]} intensity={0.7} color="#93C5FD" />
       <pointLight position={[0, 2.4, 3]} intensity={10} distance={14} color="#60A5FA" />
     </>
@@ -607,17 +610,17 @@ export function RainWorld() {
     };
   }, []);
 
-  const particles = mobile ? 1400 : 4200;
+  const particles = mobile ? 2200 : 4200;
   const streaks = mobile ? STREAK_COUNT_MOBILE : STREAK_COUNT_DESKTOP;
 
   return (
     <div className="webgl-stage" data-webgl="active" aria-hidden="true">
       <Canvas
         dpr={dpr}
-        camera={{ position: [0.0, 0.04, 6.55], fov: 36, near: 0.1, far: 60 }}
+        camera={{ position: [0.04, 0.06, 7.7], fov: 38, near: 0.1, far: 60 }}
         gl={{ antialias: !mobile, alpha: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
-          gl.setClearColor("#F4F7FB", 0);
+          gl.setClearColor("#F4F7FB", 1);
           const canvas = gl.domElement;
           const onLost = (event: Event) => {
             event.preventDefault();
