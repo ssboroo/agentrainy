@@ -179,12 +179,12 @@ export function buildRainField(count: number) {
   const scale = new Float32Array(count);
   for (let i = 0; i < count; i += 1) {
     const depth = seeded(i, 21);
-    rain[i * 3] = (seeded(i, 22) * 2 - 1) * 8.6;
-    rain[i * 3 + 1] = (seeded(i, 23) * 2 - 1) * 7.4;
-    rain[i * 3 + 2] = -4.4 + depth * 5.6;
+    rain[i * 3] = (seeded(i, 22) * 2 - 1) * 4.4;
+    rain[i * 3 + 1] = (seeded(i, 23) * 2 - 1) * 4.6;
+    rain[i * 3 + 2] = -2.6 + depth * 3.8;
     seed[i] = seeded(i, 24);
     speed[i] = 0.62 + depth * 1.45 + seeded(i, 25) * 0.35;
-    scale[i] = 0.018 + depth * 0.028;
+    scale[i] = 0.028 + depth * 0.034;
   }
   return { rain, seed, speed, scale };
 }

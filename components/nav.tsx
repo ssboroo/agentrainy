@@ -52,7 +52,7 @@ export function Nav() {
         <div className="flex items-center gap-2">
           <MagneticButton
             type="button"
-            className="btn-ink hidden px-4 py-2.5 text-[13px] sm:inline-flex"
+            className="btn-primary hidden px-4 py-2.5 text-[13px] sm:inline-flex"
             onClick={goToDownload}
           >
             <Download className="h-3.5 w-3.5" />
@@ -90,7 +90,7 @@ export function Nav() {
               {link.label}
             </Link>
           ))}
-          <MagneticButton type="button" className="btn-ink mt-2" onClick={goToDownload}>
+          <MagneticButton type="button" className="btn-primary mt-2" onClick={goToDownload}>
             <Download className="h-4 w-4" />
             <span>Демо татах</span>
           </MagneticButton>

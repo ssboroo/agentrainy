@@ -19,7 +19,7 @@ export function RainyDiveDemo() {
           <li>Доод товчоор Рэйни капсул болон 960×640 Тохиргооны цонх руу сэлгэнэ</li>
         </ul>
         <div className="stage-download-row">
-          <a href="/api/download?product=rainydive" download className="btn-ink">
+          <a href="/api/download?product=rainydive" download className="btn-primary">
             <Download className="h-4 w-4" />
             <span>RAINYDIVE татах · 3 хоног үнэгүй</span>
           </a>

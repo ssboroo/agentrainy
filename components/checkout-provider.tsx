@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -32,6 +33,12 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const closeCheckout = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    const onOpen = () => openCheckout();
+    window.addEventListener("rainy:open-checkout", onOpen);
+    return () => window.removeEventListener("rainy:open-checkout", onOpen);
+  }, [openCheckout]);
 
   const value = useMemo(
     () => ({

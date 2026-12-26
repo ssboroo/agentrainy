@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer } from "@/components/footer";
 import { RainyLogo } from "@/components/logo";
-import { RainCanvas } from "@/components/webgl/rain-canvas";
 import { SmoothScroll } from "@/components/smooth-scroll";
 
 export const metadata: Metadata = {
@@ -14,9 +13,8 @@ export default function LicenseNoticesPage() {
   return (
     <>
       <SmoothScroll />
-      <RainCanvas />
       <div className="site-canvas min-h-screen">
-        <header className="relative z-10 mx-auto flex max-w-4xl items-center justify-between px-4 pt-6 sm:px-6 text-[#eef4fb]">
+        <header className="license-header relative z-10 mx-auto flex max-w-4xl items-center justify-between px-4 pt-6 sm:px-6">
           <Link href="/" aria-label="RAINY нүүр">
             <RainyLogo />
           </Link>
@@ -59,7 +57,17 @@ export default function LicenseNoticesPage() {
 
             <section className="mt-8 space-y-3 text-sm leading-7">
               <h2 className="text-xl font-extrabold">Холбоо барих</h2>
-              <p>RAINY STUDIO · business@rainy.studio · 90220101</p>
+              <p>
+                RAINY STUDIO · business@rainy.studio · 90220101 · Telegram:{" "}
+                <a
+                  className="font-semibold text-rainy-deep underline"
+                  href="https://t.me/boroobro"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  @boroobro
+                </a>
+              </p>
             </section>
           </article>
         </main>

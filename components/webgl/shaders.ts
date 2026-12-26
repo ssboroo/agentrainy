@@ -34,14 +34,16 @@ void main() {
   vec2 p = uv * 2.0 - 1.0;
   p.x *= 1.35;
 
-  vec3 ink = vec3(0.016, 0.024, 0.042);
-  vec3 storm = vec3(0.035, 0.07, 0.12);
-  vec3 silver = vec3(0.42, 0.52, 0.62);
-  vec3 cyan = vec3(0.22, 0.72, 0.92);
-  vec3 sapphire = vec3(0.1, 0.34, 0.78);
+  vec3 porcelain = vec3(0.957, 0.969, 0.984);
+  vec3 wash = vec3(0.902, 0.941, 1.0);
+  vec3 mist = vec3(0.863, 0.922, 1.0);
+  vec3 silver = vec3(0.72, 0.82, 0.94);
+  vec3 cyan = vec3(0.376, 0.647, 0.980);
+  vec3 sapphire = vec3(0.145, 0.388, 0.922);
 
-  float horizon = smoothstep(-0.2, 0.9, uv.y);
-  vec3 col = mix(ink, storm, horizon);
+  float horizon = smoothstep(-0.15, 0.95, uv.y);
+  vec3 col = mix(wash, porcelain, horizon);
+  col = mix(col, mist, 0.18 + uDive * 0.08 + uLens * 0.06);
 
   vec2 lightUv = uv + uPointer * 0.035;
   float shaft = 0.0;
@@ -53,16 +55,16 @@ void main() {
     beam *= smoothstep(0.0, 0.58, lightUv.y) * (0.55 + 0.45 * sin(uTime * 0.16 + fi));
     shaft += beam * (0.05 - fi * 0.004);
   }
-  col += mix(silver, cyan, 0.45 + uLens * 0.25) * shaft * 1.55;
-  col += sapphire * uDive * 0.04;
+  col += mix(silver, cyan, 0.45 + uLens * 0.25) * shaft * 0.55;
+  col += sapphire * uDive * 0.03;
 
-  float mist = noise(uv * 3.2 + vec2(uTime * 0.018, uScroll * 0.35));
-  mist += noise(uv * 7.4 - vec2(uTime * 0.012, 0.0)) * 0.4;
-  col += silver * mist * 0.045;
-  col += cyan * mist * 0.03;
+  float haze = noise(uv * 3.2 + vec2(uTime * 0.018, uScroll * 0.35));
+  haze += noise(uv * 7.4 - vec2(uTime * 0.012, 0.0)) * 0.4;
+  col += silver * haze * 0.03;
+  col += cyan * haze * 0.025;
 
   float vignette = smoothstep(1.38, 0.22, length(p));
-  col *= 0.52 + vignette * 0.58;
+  col *= 0.94 + vignette * 0.06;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -87,10 +89,10 @@ void main() {
   float wave2 = sin(p.x * 2.6 + uTime * 0.4) * cos(p.y * 2.4 - uTime * 0.32);
   float c = smoothstep(0.18, 1.0, 0.5 + 0.34 * wave1 + 0.22 * wave2);
   float mask = smoothstep(3.7, 0.15, r);
-  vec3 silver = vec3(0.62, 0.74, 0.84);
-  vec3 cyan = vec3(0.28, 0.78, 0.96);
+  vec3 silver = vec3(0.55, 0.70, 0.90);
+  vec3 cyan = vec3(0.22, 0.48, 0.92);
   vec3 tint = mix(silver, cyan, c);
-  float alpha = mask * (0.05 + c * 0.12 + uSplash * 0.07 + uMorph * 0.04);
+  float alpha = mask * (0.08 + c * 0.16 + uSplash * 0.08 + uMorph * 0.05);
   gl_FragColor = vec4(tint, alpha);
 }
 `;
@@ -129,10 +131,10 @@ void main() {
   float headGlow = smoothstep(0.45, 0.02, vUv.y);
   float core = pow(1.0 - across, 2.2);
 
-  vec3 silver = vec3(0.78, 0.86, 0.94);
-  vec3 cyan = vec3(0.42, 0.8, 0.98);
-  vec3 col = mix(silver, cyan, vTint * 0.55);
-  col = mix(col, vec3(1.0), core * 0.5 + headGlow * 0.22);
+  vec3 slate = vec3(0.22, 0.40, 0.68);
+  vec3 cobalt = vec3(0.15, 0.39, 0.92);
+  vec3 col = mix(slate, cobalt, vTint * 0.55);
+  col = mix(col, vec3(0.75, 0.88, 1.0), core * 0.35 + headGlow * 0.18);
 
   float alpha = vOpacity * body * along * (0.78 + headGlow * 0.22) * uFade;
   if (alpha < 0.003) discard;
@@ -176,7 +178,7 @@ void main() {
   vTint = (aTint.x * uStudio + aTint.y * uDive + aTint.z * uLens) / wSum;
 
   float rainY = aRain.y - uFlow * aSpeed;
-  rainY = mod(rainY + 8.0, 16.0) - 8.0;
+  rainY = mod(rainY + 5.2, 10.4) - 5.2;
   vec3 rain = vec3(
     aRain.x + sin(uTime * 0.45 + aSeed * 6.2831) * 0.08 + uPointer.x * 0.16,
     rainY,
@@ -199,7 +201,7 @@ void main() {
     pos.xy += (delta / (dist + 0.0001)) * push;
   }
 
-  float bead = mix(aScale * 1.22, aScale * mix(0.58, 0.68, uMobile), morph);
+  float bead = mix(aScale * mix(1.05, 1.28, 1.0 - uMobile), aScale * mix(0.92, 1.12, 1.0 - uMobile), morph);
   vec3 stretched = position * vec3(bead, mix(bead * 1.62, bead, morph), bead);
   vec3 n = normal;
 
@@ -230,12 +232,12 @@ void main() {
   float spec1 = pow(max(dot(reflect(-L1, N), V), 0.0), 96.0);
   float spec2 = pow(max(dot(reflect(-L2, N), V), 0.0), 36.0);
 
-  vec3 silver = vec3(0.78, 0.86, 0.93);
-  vec3 cyan = vec3(0.32, 0.78, 0.96);
-  vec3 sapphire = vec3(0.16, 0.42, 0.92);
-  vec3 highlight = vec3(0.95, 0.98, 1.0);
-  vec3 rainBody = mix(silver, mix(cyan, sapphire, vSeed), 0.38);
-  vec3 logoBody = mix(sapphire, mix(cyan, highlight, vTint), clamp(vTint, 0.0, 1.0));
+  vec3 ice = vec3(0.72, 0.84, 0.98);
+  vec3 cyan = vec3(0.38, 0.65, 0.98);
+  vec3 sapphire = vec3(0.11, 0.31, 0.85);
+  vec3 highlight = vec3(0.96, 0.98, 1.0);
+  vec3 rainBody = mix(cyan, sapphire, 0.35 + vSeed * 0.45);
+  vec3 logoBody = mix(sapphire, mix(cyan, highlight, vTint * 0.55), clamp(vTint, 0.0, 1.0));
   vec3 body = mix(rainBody, logoBody, vMorph);
 
   float film = pow(1.0 - ndotv, 1.3);
@@ -243,11 +245,11 @@ void main() {
   body = mix(body, body * irid * 1.2, 0.22 * film);
   body += cyan * (0.035 + 0.025 * sin(uTime * 1.35 + vSeed * 10.0)) * vMorph;
 
-  vec3 col = mix(body, highlight, fresnel * 0.55);
-  col += vec3(1.0) * spec1 * 1.25 + cyan * spec2 * 0.4;
-  col += silver * rim * 0.55;
+  vec3 col = mix(body, highlight, fresnel * 0.48);
+  col += vec3(1.0) * spec1 * 1.15 + cyan * spec2 * 0.35;
+  col += ice * rim * 0.42;
 
-  float alpha = mix(0.42, 0.97, vMorph) + fresnel * 0.16 + spec1 * 0.18;
+  float alpha = mix(0.72, 0.98, vMorph) + fresnel * 0.12 + spec1 * 0.12;
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
 }
 `;
@@ -288,7 +290,7 @@ void main() {
   vec3 col = mix(uTint, vec3(0.92, 0.97, 1.0), fresnel * 0.7);
   col = mix(col, col * irid * 1.15, 0.24);
   col += vec3(1.0) * spec * 1.1;
-  float alpha = uOpacity * (0.18 + fresnel * 0.62 + spec * 0.2);
+  float alpha = uOpacity * (0.42 + fresnel * 0.5 + spec * 0.18);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
 }
