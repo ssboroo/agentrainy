@@ -39,7 +39,7 @@ function sectionTop(id: string) {
     sectionCache.rainydive = document.getElementById("rainydive")?.offsetTop ?? Number.POSITIVE_INFINITY;
     sectionCache["rainy-lens"] = document.getElementById("rainy-lens")?.offsetTop ?? Number.POSITIVE_INFINITY;
     sectionCache.download = document.getElementById("download")?.offsetTop ?? Number.POSITIVE_INFINITY;
-    sectionCache.pricing = document.getElementById("pricing")?.offsetTop ?? Number.POSITIVE_INFINITY;
+    sectionCache.business = document.getElementById("business")?.offsetTop ?? Number.POSITIVE_INFINITY;
     sectionCache.maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   }
   return sectionCache[id] ?? Number.POSITIVE_INFINITY;
@@ -60,13 +60,13 @@ export function syncSceneFromDom() {
   const diveTop = sectionTop("rainydive");
   const lensTop = sectionTop("rainy-lens");
   const downloadTop = sectionTop("download");
-  const pricingTop = sectionTop("pricing");
+  const businessTop = sectionTop("business");
   const fade = window.innerHeight * 0.28;
 
   if (view < diveTop) sceneState.focus = "hero";
   else if (view < lensTop) sceneState.focus = "dive";
   else if (view < downloadTop) sceneState.focus = "lens";
-  else if (view < pricingTop) sceneState.focus = "download";
+  else if (view < businessTop) sceneState.focus = "download";
   else sceneState.focus = "price";
 
   const toDive = blend(view, diveTop - fade, diveTop + fade * 0.35);

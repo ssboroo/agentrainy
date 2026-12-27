@@ -19,7 +19,6 @@ export function Footer() {
           <Link href="/#rainydive">RAINYDIVE</Link>
           <Link href="/#rainy-lens">RAINY LENS</Link>
           <Link href="/#download">Демо татах</Link>
-          <Link href="/#pricing">Үнэ ба хугацаа</Link>
           <Link href="/license-notices">Лицензийн мэдэгдэл</Link>
         </div>
       </div>
