@@ -10,6 +10,7 @@ import { scrollToId } from "@/lib/lenis-store";
 const LINKS = [
   { href: "/#rainydive", label: "RAINYDIVE" },
   { href: "/#rainy-lens", label: "RAINY LENS" },
+  { href: "/#pricing", label: "Үнэ" },
 ];
 
 export function Nav() {

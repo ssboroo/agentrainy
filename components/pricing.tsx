@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useCheckout } from "./checkout-provider";
-import { PERIODS, formatMnt, getPlan } from "@/lib/pricing";
+import { PERIODS, getPlan } from "@/lib/pricing";
 import Link from "next/link";
 import { Clock, Download, Mail, Phone } from "lucide-react";
 import { scrollToId } from "@/lib/lenis-store";
@@ -103,10 +103,6 @@ export function Pricing() {
                 <li key={feature}>{feature}</li>
               ))}
             </ul>
-            <div className="upcoming-status">
-              <span>Үнийн мэдээлэл</span>
-              <strong>{id ? formatMnt(getPlan(id).prices[periodId]) : "Удахгүй"}</strong>
-            </div>
             {id && enabled && <button className="btn-ink mt-4 w-full" onClick={() => openCheckout(id)}>
               QPay-аар төлөх
             </button>}
